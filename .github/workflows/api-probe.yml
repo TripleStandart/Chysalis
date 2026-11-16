@@ -29,6 +29,19 @@ jobs:
           while read -r cls; do
             [ -z "$cls" ] && continue
             case "$cls" in \#*) continue;; esac
+            case "$cls" in grep:*)
+              pat="${cls#grep:}"
+              echo "=================== classes matching $pat"
+              for j in $jars; do unzip -l "$j" 2>/dev/null | awk '{print $4}' | grep -E "$pat" | grep -v '\$' ; done | sort -u | head -80
+              continue;;
+            esac
+            case "$cls" in methods:*)
+              pat="${cls#methods:}"
+              echo "=================== methods matching $pat (client classes)"
+              for j in $jars; do unzip -l "$j" 2>/dev/null | awk '{print $4}' | grep -E '^net/minecraft/client/renderer/.*\.class$' | grep -v '\$' | sed 's/\.class$//; s#/#.#g'; done | sort -u > /tmp/classes.txt
+              xargs -a /tmp/classes.txt -n 200 javap -cp "$cp" 2>/dev/null | grep -E "class |$pat" | grep -B1 -E "$pat" | head -80
+              continue;;
+            esac
             echo "=================== $cls"
             javap -p -cp "$cp" "$cls" 2>&1 | head -150
           done < .github/probe-classes.txt
