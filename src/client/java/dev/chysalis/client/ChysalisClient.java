@@ -1,0 +1,22 @@
+package dev.chysalis.client;
+
+import dev.chysalis.client.render.ChiseledBlockRenderer;
+import dev.chysalis.client.render.ShapedBlockRenderer;
+import dev.chysalis.client.render.WorldOverlays;
+import dev.chysalis.registry.ModBlockEntities;
+import net.fabricmc.api.ClientModInitializer;
+import net.minecraft.client.renderer.blockentity.BlockEntityRenderers;
+
+public final class ChysalisClient implements ClientModInitializer {
+    @Override
+    public void onInitializeClient() {
+        ClientBrush.load();
+        ChiselGate.init();
+        // Performance: chiseled and shaped blocks are baked into the chunk mesh (BERs are only a fallback).
+        dev.chysalis.client.render.VoxelBlockModel.register();
+        BlockEntityRenderers.register(ModBlockEntities.CHISELED, ChiseledBlockRenderer::new);
+        BlockEntityRenderers.register(ModBlockEntities.SHAPED, ShapedBlockRenderer::new);
+        ClientInput.init();
+        WorldOverlays.init();
+    }
+}

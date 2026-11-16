@@ -1,0 +1,53 @@
+package dev.chysalis.registry;
+
+import dev.chysalis.Chysalis;
+import dev.chysalis.block.BeamBlock;
+import dev.chysalis.block.ChiseledBlock;
+import dev.chysalis.block.ShapedBlock;
+import net.minecraft.core.Registry;
+import net.minecraft.core.registries.BuiltInRegistries;
+import net.minecraft.core.registries.Registries;
+import net.minecraft.resources.ResourceKey;
+import net.minecraft.world.level.block.Block;
+import net.minecraft.world.level.block.SoundType;
+import net.minecraft.world.level.block.state.BlockBehaviour;
+
+public final class ModBlocks {
+    public static final ResourceKey<Block> CHISELED_KEY = key("chiseled");
+    public static final ResourceKey<Block> SHAPED_KEY = key("shaped");
+    public static final ResourceKey<Block> BEAM_KEY = key("beam");
+
+    public static final ChiseledBlock CHISELED = Registry.register(BuiltInRegistries.BLOCK, CHISELED_KEY,
+            new ChiseledBlock(BlockBehaviour.Properties.of()
+                    .setId(CHISELED_KEY)
+                    .strength(1.5f, 6.0f)
+                    .sound(SoundType.STONE)
+                    .noOcclusion()
+                    .dynamicShape()));
+
+    /** Smooth shape from the Block Shaper (hardness 1 like the spec). */
+    public static final ShapedBlock SHAPED = Registry.register(BuiltInRegistries.BLOCK, SHAPED_KEY,
+            new ShapedBlock(BlockBehaviour.Properties.of()
+                    .setId(SHAPED_KEY)
+                    .strength(1.0f, 6.0f)
+                    .sound(SoundType.STONE)
+                    .noOcclusion()
+                    .dynamicShape()));
+
+    /** Invisible beam collision cell; unbreakable except with the Crowbar. */
+    public static final BeamBlock BEAM = Registry.register(BuiltInRegistries.BLOCK, BEAM_KEY,
+            new BeamBlock(BlockBehaviour.Properties.of()
+                    .setId(BEAM_KEY)
+                    .strength(-1.0f, 3_600_000.0f)
+                    .sound(SoundType.WOOD)
+                    .noOcclusion()
+                    .dynamicShape()));
+
+    private ModBlocks() {}
+
+    private static ResourceKey<Block> key(String name) {
+        return ResourceKey.create(Registries.BLOCK, Chysalis.id(name));
+    }
+
+    public static void init() {}
+}

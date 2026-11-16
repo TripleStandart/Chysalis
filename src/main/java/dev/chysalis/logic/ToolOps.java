@@ -1,0 +1,523 @@
+package dev.chysalis.logic;
+
+import dev.chysalis.block.ChiseledBlockEntity;
+import dev.chysalis.block.ShapedBlockEntity;
+import dev.chysalis.config.ChysalisConfig;
+import dev.chysalis.item.BagContents;
+import dev.chysalis.item.BitBagItem;
+import dev.chysalis.item.BitItem;
+import dev.chysalis.item.BlockShaperItem;
+import dev.chysalis.item.BlueprintItem;
+import dev.chysalis.item.ChiselItem;
+import dev.chysalis.item.StampData;
+import dev.chysalis.item.StampItem;
+import dev.chysalis.net.ToolPayload;
+import dev.chysalis.registry.ModBlocks;
+import dev.chysalis.registry.ModComponents;
+import dev.chysalis.registry.ModItems;
+import dev.chysalis.voxel.ShapeExpr;
+import dev.chysalis.voxel.StampPattern;
+import dev.chysalis.voxel.VoxelGrid;
+import dev.chysalis.voxel.VoxelTransforms;
+import dev.chysalis.voxel.Voxels;
+import net.minecraft.core.BlockPos;
+import net.minecraft.core.Direction;
+import net.minecraft.network.chat.Component;
+import net.minecraft.server.level.ServerLevel;
+import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.world.InteractionHand;
+import net.minecraft.world.entity.player.Inventory;
+import net.minecraft.world.item.Item;
+import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.level.block.Block;
+import net.minecraft.world.level.block.state.BlockState;
+import net.minecraft.world.phys.AABB;
+import net.minecraft.world.phys.Vec3;
+
+import java.util.LinkedHashMap;
+import java.util.Map;
+
+/**
+ * Server side of the Block Shaper, Stamp, Blueprint, Bit Bag screen, bit compaction and Chisel Pad "Add".
+ * Beams live in {@link BeamOps}. Every request is re-validated here.
+ */
+public final class ToolOps {
+    private ToolOps() {}
+
+    public static void handle(ServerPlayer player, ToolPayload p) {
+        if (player.isSpectator()) return;
+        ServerLevel level = (ServerLevel) player.level();
+        ItemStack stack = player.getItemInHand(p.hand());
+        switch (p.op()) {
+            case ToolPayload.VOUCH -> {
+                for (int id : p.ints()) {
+                    net.minecraft.world.level.block.Block b = net.minecraft.core.registries.BuiltInRegistries.BLOCK.byId(id);
+                    if (b != null) ChiselRules.vouch(player, b);
+                }
+            }
+            case ToolPayload.SHAPE -> {
+                if (stack.getItem() instanceof BlockShaperItem && aimed(player, level, p)) shape(player, level, p, stack);
+            }
+            case ToolPayload.STAMP_COPY -> {
+                if (stack.getItem() instanceof StampItem && aimed(player, level, p)) stampCopy(player, level, p, stack);
+            }
+            case ToolPayload.STAMP_APPLY -> {
+                if (stack.getItem() instanceof StampItem && aimed(player, level, p)) stampApply(player, level, p, stack);
+            }
+            case ToolPayload.STAMP_TURN, ToolPayload.STAMP_MIRROR, ToolPayload.STAMP_MODE, ToolPayload.STAMP_CLEAR -> {
+                if (stack.getItem() instanceof StampItem) stampEdit(player, p.op(), stack);
+            }
+            case ToolPayload.BP_COPY -> {
+                if (stack.getItem() instanceof BlueprintItem && aimed(player, level, p)) blueprintCopy(player, level, p, stack);
+            }
+            case ToolPayload.BP_PLACE -> {
+                if (stack.getItem() instanceof BlueprintItem && near(player, p.pos(), 12)) blueprintPlace(player, level, p.pos(), stack);
+            }
+            case ToolPayload.BP_ROTATE, ToolPayload.BP_MIRROR, ToolPayload.BP_CLEAR -> {
+                if (stack.getItem() instanceof BlueprintItem) blueprintEdit(player, p, stack);
+            }
+            case ToolPayload.BAG_USE, ToolPayload.BAG_TAKE, ToolPayload.BAG_STORE -> {
+                if (stack.getItem() instanceof BitBagItem) bag(player, p, stack);
+            }
+            case ToolPayload.BIT_COMPACT -> {
+                if (stack.getItem() instanceof BitItem) compact(player, stack);
+            }
+            case ToolPayload.PAD_ADD -> {
+                if (near(player, p.pos(), 8) && level.mayInteract(player, p.pos())) padAdd(player, level, p);
+            }
+            default -> BeamOps.handle(player, level, p, stack);
+        }
+    }
+
+    /** Standard check for actions on an aimed block: reach, protection, hit point inside the block. */
+    static boolean aimed(ServerPlayer player, ServerLevel level, ToolPayload p) {
+        return player.mayBuild() && ServerCompat.inReach(player, p.pos()) && level.mayInteract(player, p.pos())
+                && new AABB(p.pos()).inflate(0.02).contains(p.hit());
+    }
+
+    static boolean near(ServerPlayer player, BlockPos pos, double dist) {
+        return player.mayBuild() && player.getEyePosition().distanceToSqr(Vec3.atCenterOf(pos)) <= dist * dist;
+    }
+
+    static void flash(ServerPlayer player, Component msg) {
+        ServerCompat.actionBar(player, msg);
+    }
+
+    static void wear(ServerPlayer player, ItemStack stack, InteractionHand hand) {
+        if (stack.isDamageableItem()) stack.hurtAndBreak(1, player, ServerCompat.slot(hand));
+    }
+
+    /** FaceMesher face index of a direction (0 +Y, 1 -Y, 2 +X, 3 -X, 4 +Z, 5 -Z). */
+    public static int faceIndex(Direction d) {
+        return switch (d) {
+            case UP -> 0;
+            case DOWN -> 1;
+            case EAST -> 2;
+            case WEST -> 3;
+            case SOUTH -> 4;
+            case NORTH -> 5;
+        };
+    }
+
+    static Component name(BlockState s) {
+        return s.getBlock().getName();
+    }
+
+    /**
+     * All-or-nothing payment check (spec 3.3): null if the player can pay every material, else the
+     * "Need N more bits of X" message.
+     */
+    static Component missingBits(ServerPlayer player, Map<BlockState, Integer> cost) {
+        if (!BitInventory.pays(player)) return null;
+        for (Map.Entry<BlockState, Integer> e : cost.entrySet()) {
+            int have = BitInventory.count(player, e.getKey());
+            if (have < e.getValue()) {
+                return Component.translatable("chysalis.msg.need_more", e.getValue() - have, name(e.getKey()));
+            }
+        }
+        return null;
+    }
+
+    static void pay(ServerPlayer player, Map<BlockState, Integer> cost) {
+        if (!BitInventory.pays(player)) return;
+        for (Map.Entry<BlockState, Integer> e : cost.entrySet()) BitInventory.take(player, e.getKey(), e.getValue());
+    }
+
+    // ------------------------------------------------------------------------------------------------
+    // Block Shaper (spec 12)
+    // ------------------------------------------------------------------------------------------------
+
+    static void shape(ServerPlayer player, ServerLevel level, ToolPayload p, ItemStack stack) {
+        int idx = p.arg(0, 0);
+        boolean smoothPage = p.arg(1, 1) != 0;
+        if (idx < 0 || idx >= ShapeExpr.STEPPED_PAGE.size()) return;
+        ShapeExpr.Shape shape = ShapeExpr.get(ShapeExpr.STEPPED_PAGE.get(idx));
+        BlockPos pos = p.pos();
+        BlockState state = level.getBlockState(pos);
+
+        if (shape.id().equals("full")) {
+            if (restoreFull(player, level, pos, state)) wear(player, stack, p.hand());
+            return;
+        }
+        if (ChiselRules.isChiseled(state)) {
+            flash(player, Component.translatable("chysalis.msg.cant_shape", Component.translatable("chysalis.why.chiseled")));
+            return;
+        }
+        Component why = ChiselRules.whyNot(level, pos, state, true);
+        if (why != null) {
+            flash(player, Component.translatable("chysalis.msg.cant_shape", why));
+            return;
+        }
+        if (!ChiselRules.isFull(level, pos, state)) {
+            flash(player, Component.translatable("chysalis.msg.shaper_full_only"));
+            return;
+        }
+        int turn = ShapeExpr.turnFromYaw(player.getYRot());
+        boolean flip = p.face() == Direction.DOWN;
+        int removed;
+        if (smoothPage && shape.smooth()) {
+            removed = Voxels.SIZE - shapeVoxels(shape.id());
+            level.setBlock(pos, ModBlocks.SHAPED.defaultBlockState(), Block.UPDATE_ALL);
+            if (level.getBlockEntity(pos) instanceof ShapedBlockEntity be) {
+                be.setData(new ShapedBlockEntity.Data(state, shape.id(), turn, flip));
+            }
+        } else {
+            byte[] mask = ShapeExpr.oriented(shape, turn, flip, ChysalisConfig.shaperDetail);
+            VoxelGrid<BlockState> grid = VoxelGrid.filled(state);
+            removed = 0;
+            for (int i = 0; i < Voxels.SIZE; i++) {
+                if (mask[i] == 0) {
+                    grid.set(i, 0);
+                    removed++;
+                }
+            }
+            ChiselOps.write(level, pos, grid);
+        }
+        // the cut-away part goes to the player as bits, like carving with the chisel
+        if (removed > 0 && BitInventory.pays(player)) BitInventory.give(player, Map.of(state, removed));
+        ChiselOps.sound(level, pos, state, false);
+        wear(player, stack, p.hand());
+    }
+
+    private static final Map<String, Integer> SHAPE_VOXELS = new java.util.concurrent.ConcurrentHashMap<>();
+
+    /**
+     * Bits a smooth shape is worth: the voxel count of its finest stepped form. The same number is
+     * handed out when shaping and charged when restoring, whatever the orientation, so bits are conserved.
+     */
+    static int shapeVoxels(String id) {
+        return SHAPE_VOXELS.computeIfAbsent(id, k -> {
+            ShapeExpr.Shape s = ShapeExpr.get(k);
+            if (s == null) return Voxels.SIZE;
+            int n = 0;
+            for (byte b : ShapeExpr.oriented(s, 0, false, 1)) n += b;
+            return n;
+        });
+    }
+
+    /** "Full block (restore)": shaped or chiseled -> full block; the missing part is paid in bits. */
+    static boolean restoreFull(ServerPlayer player, ServerLevel level, BlockPos pos, BlockState state) {
+        if (ChiselRules.isShaped(state) && level.getBlockEntity(pos) instanceof ShapedBlockEntity be) {
+            BlockState mat = be.data().material();
+            // filling the cut-away part back in costs the bits that shaping handed out
+            Map<BlockState, Integer> cost = Map.of(mat, Voxels.SIZE - shapeVoxels(be.data().shape()));
+            Component need = missingBits(player, cost);
+            if (need != null) {
+                flash(player, need);
+                return false;
+            }
+            pay(player, cost);
+            level.setBlock(pos, mat, Block.UPDATE_ALL);
+            ChiselOps.sound(level, pos, mat, true);
+            return true;
+        }
+        if (ChiselRules.isChiseled(state) && level.getBlockEntity(pos) instanceof ChiseledBlockEntity be) {
+            VoxelGrid<BlockState> g = be.copyGrid();
+            BlockState main = g.dominantMaterial();
+            if (main == null) return false;
+            int[] counts = g.counts();
+            int missing = Voxels.SIZE - counts[g.materialIndex(main)];
+            Map<BlockState, Integer> refund = new LinkedHashMap<>();
+            for (int i = 1; i < counts.length; i++) {
+                BlockState m = g.palette().get(i - 1);
+                if (!m.equals(main) && counts[i] > 0) refund.put(m, counts[i]);
+            }
+            Component need = missingBits(player, Map.of(main, missing));
+            if (need != null) {
+                flash(player, need);
+                return false;
+            }
+            pay(player, Map.of(main, missing));
+            if (BitInventory.pays(player) && !refund.isEmpty()) BitInventory.give(player, refund);
+            VoxelGrid<BlockState> full = VoxelGrid.filled(main);
+            ChiselOps.write(level, pos, full);
+            ChiselOps.sound(level, pos, main, true);
+            return true;
+        }
+        Component why = ChiselRules.validTargetMessage(level, pos, state);
+        flash(player, why != null ? why : Component.translatable("chysalis.msg.already_full"));
+        return false;
+    }
+
+    // ------------------------------------------------------------------------------------------------
+    // Stamp (spec 14)
+    // ------------------------------------------------------------------------------------------------
+
+    static void stampCopy(ServerPlayer player, ServerLevel level, ToolPayload p, ItemStack stack) {
+        BlockState state = level.getBlockState(p.pos());
+        Component why = ChiselRules.validTargetMessage(level, p.pos(), state);
+        if (why != null) {
+            flash(player, state.isAir() ? Component.translatable("chysalis.msg.stamp_copy_hint") : why);
+            return;
+        }
+        VoxelGrid<BlockState> g = ChiselOps.read(level, p.pos());
+        if (g == null) return;
+        byte[] pattern = StampPattern.copy(g.raw(), faceIndex(p.face()));
+        if (StampPattern.isEmpty(pattern)) {
+            flash(player, Component.translatable("chysalis.msg.stamp_nothing_carved"));
+            return;
+        }
+        StampData d = stack.getOrDefault(ModComponents.STAMP, StampData.EMPTY);
+        stack.set(ModComponents.STAMP, d.withPattern(pattern));
+        flash(player, Component.translatable("chysalis.msg.stamp_copied"));
+    }
+
+    static void stampApply(ServerPlayer player, ServerLevel level, ToolPayload p, ItemStack stack) {
+        BlockPos pos = p.pos();
+        BlockState state = level.getBlockState(pos);
+        Component why = ChiselRules.validTargetMessage(level, pos, state);
+        if (why != null) {
+            flash(player, why);
+            return;
+        }
+        StampData d = stack.getOrDefault(ModComponents.STAMP, StampData.EMPTY);
+        VoxelGrid<BlockState> g = ChiselOps.read(level, pos);
+        if (g == null) {
+            flash(player, Component.translatable("chysalis.msg.stamp_cant"));
+            return;
+        }
+        int face = faceIndex(p.face());
+        if (!d.reset()) {
+            if (!d.hasPattern()) {
+                flash(player, Component.translatable("chysalis.msg.stamp_no_pattern"));
+                return;
+            }
+            int[] set = StampPattern.carveSet(g.raw(), d.pattern(), face);
+            if (set.length == 0) {
+                flash(player, Component.translatable("chysalis.msg.stamp_nothing_remove"));
+                return;
+            }
+            Map<BlockState, Integer> counts = new LinkedHashMap<>();
+            BlockState first = null;
+            for (int i : set) {
+                BlockState m = g.material(i);
+                if (m == null) continue;
+                if (first == null) first = m;
+                counts.merge(m, 1, Integer::sum);
+                g.set(i, 0);
+            }
+            ChiselOps.write(level, pos, g);
+            if (first != null) ChiselOps.sound(level, pos, first, false);
+            if (BitInventory.pays(player)) BitInventory.give(player, counts);
+        } else {
+            BlockState main = g.dominantMaterial();
+            int fallback = main == null ? 0 : g.materialIndex(main);
+            int[][] plan = StampPattern.resetPlan(g.raw(), face, fallback);
+            if (plan[0].length == 0) {
+                flash(player, Component.translatable("chysalis.msg.stamp_nothing_restore"));
+                return;
+            }
+            Map<BlockState, Integer> cost = new LinkedHashMap<>();
+            for (int k = 0; k < plan[0].length; k++) cost.merge(g.palette().get(plan[1][k] - 1), 1, Integer::sum);
+            Component need = missingBits(player, cost);
+            if (need != null) {
+                flash(player, need);
+                return;
+            }
+            pay(player, cost);
+            for (int k = 0; k < plan[0].length; k++) g.set(plan[0][k], plan[1][k]);
+            ChiselOps.write(level, pos, g);
+            if (main != null) ChiselOps.sound(level, pos, main, true);
+        }
+    }
+
+    static void stampEdit(ServerPlayer player, int op, ItemStack stack) {
+        StampData d = stack.getOrDefault(ModComponents.STAMP, StampData.EMPTY);
+        switch (op) {
+            case ToolPayload.STAMP_TURN -> {
+                if (d.pattern() != null) stack.set(ModComponents.STAMP, d.withPattern(StampPattern.turn(d.pattern())));
+            }
+            case ToolPayload.STAMP_MIRROR -> {
+                if (d.pattern() != null) stack.set(ModComponents.STAMP, d.withPattern(StampPattern.mirror(d.pattern())));
+            }
+            case ToolPayload.STAMP_MODE -> stack.set(ModComponents.STAMP, d.withReset(!d.reset()));
+            case ToolPayload.STAMP_CLEAR -> stack.set(ModComponents.STAMP, d.withPattern(null));
+            default -> { }
+        }
+    }
+
+    // ------------------------------------------------------------------------------------------------
+    // Blueprint (spec 15)
+    // ------------------------------------------------------------------------------------------------
+
+    static void blueprintCopy(ServerPlayer player, ServerLevel level, ToolPayload p, ItemStack stack) {
+        BlockState state = level.getBlockState(p.pos());
+        if (!ChiselRules.isChiseled(state) || !(level.getBlockEntity(p.pos()) instanceof ChiseledBlockEntity be)) {
+            flash(player, Component.translatable("chysalis.msg.bp_copy_hint"));
+            return;
+        }
+        stack.set(ModComponents.VOXELS, be.copyGrid());
+        flash(player, Component.translatable("chysalis.msg.bp_copied"));
+    }
+
+    static void blueprintPlace(ServerPlayer player, ServerLevel level, BlockPos pos, ItemStack stack) {
+        VoxelGrid<BlockState> design = stack.get(ModComponents.VOXELS);
+        if (design == null) {
+            flash(player, Component.translatable("chysalis.msg.bp_empty"));
+            return;
+        }
+        if (!level.getBlockState(pos).canBeReplaced() || !level.mayInteract(player, pos)) {
+            flash(player, Component.translatable("chysalis.msg.bp_blocked"));
+            return;
+        }
+        Map<BlockState, Integer> cost = new LinkedHashMap<>();
+        int[] counts = design.counts();
+        for (int i = 1; i < counts.length; i++) if (counts[i] > 0) cost.put(design.palette().get(i - 1), counts[i]);
+        Component need = missingBits(player, cost);
+        if (need != null) {
+            flash(player, need);
+            return;
+        }
+        pay(player, cost);
+        ChiselOps.write(level, pos, design.copy());
+        BlockState main = design.dominantMaterial();
+        if (main != null) ChiselOps.sound(level, pos, main, true);
+    }
+
+    static void blueprintEdit(ServerPlayer player, ToolPayload p, ItemStack stack) {
+        if (p.op() == ToolPayload.BP_CLEAR) {
+            stack.remove(ModComponents.VOXELS);
+            return;
+        }
+        VoxelGrid<BlockState> design = stack.get(ModComponents.VOXELS);
+        if (design == null) {
+            flash(player, Component.translatable("chysalis.msg.bp_copy_first"));
+            return;
+        }
+        int axis = Math.floorMod(p.arg(0, 1), 3);
+        VoxelGrid<BlockState> g = design.copy();
+        g.replaceVoxels(p.op() == ToolPayload.BP_MIRROR
+                ? VoxelTransforms.mirror(g.raw(), axis)
+                : VoxelTransforms.rotate(g.raw(), axis, Math.floorMod(p.arg(1, 1), 4)));
+        stack.set(ModComponents.VOXELS, g);
+    }
+
+    // ------------------------------------------------------------------------------------------------
+    // Bit Bag screen and compaction (spec 8, 9)
+    // ------------------------------------------------------------------------------------------------
+
+    static void bag(ServerPlayer player, ToolPayload p, ItemStack bagStack) {
+        BagContents bag = bagStack.getOrDefault(ModComponents.BAG, BagContents.EMPTY);
+        switch (p.op()) {
+            case ToolPayload.BAG_USE -> {
+                BlockState s = Block.stateById(p.arg(0, 0));
+                bagStack.set(ModComponents.BAG, bag.withSelected(s));
+            }
+            case ToolPayload.BAG_TAKE -> {
+                BlockState s = Block.stateById(p.arg(0, 0));
+                int n = Math.min(bag.count(s), ModItems.BIT.getDefaultMaxStackSize());
+                if (n <= 0) return;
+                ItemStack bits = BitInventory.makeBits(s, n);
+                player.getInventory().add(bits);
+                int given = n - bits.getCount();
+                if (given <= 0) {
+                    flash(player, Component.translatable("chysalis.msg.inventory_full"));
+                    return;
+                }
+                bagStack.set(ModComponents.BAG, bag.withCount(s, bag.count(s) - given));
+            }
+            case ToolPayload.BAG_STORE -> {
+                Inventory inv = player.getInventory();
+                BagContents b = bag;
+                int moved = 0;
+                for (int i = 0; i < inv.getContainerSize(); i++) {
+                    ItemStack s = inv.getItem(i);
+                    if (!s.is(ModItems.BIT)) continue;
+                    BlockState m = s.get(ModComponents.BIT_MATERIAL);
+                    if (m == null) continue;
+                    int room = ChysalisConfig.bagCapacity - b.total();
+                    int n = Math.min(room, s.getCount());
+                    if (n <= 0) break;
+                    b = b.withCount(m, b.count(m) + n);
+                    s.shrink(n);
+                    moved += n;
+                }
+                if (moved == 0) {
+                    flash(player, Component.translatable("chysalis.msg.nothing_to_store"));
+                    return;
+                }
+                bagStack.set(ModComponents.BAG, b);
+                inv.setChanged();
+            }
+            default -> { }
+        }
+    }
+
+    /** Aux1 + right-click with bits: 4096 bits of one full-cube material become one block. */
+    static void compact(ServerPlayer player, ItemStack stack) {
+        BlockState mat = stack.get(ModComponents.BIT_MATERIAL);
+        if (mat == null) return;
+        Item blockItem = mat.getBlock().asItem();
+        if (blockItem == net.minecraft.world.item.Items.AIR || !ChiselRules.isFull(player.level(), player.blockPosition(), mat)) {
+            flash(player, Component.translatable("chysalis.msg.cant_compact"));
+            return;
+        }
+        int have = BitInventory.count(player, mat);
+        if (have < Voxels.SIZE && !player.isCreative()) {
+            flash(player, Component.translatable("chysalis.msg.need_more", Voxels.SIZE - have, name(mat)));
+            return;
+        }
+        if (!player.isCreative()) BitInventory.take(player, mat, Voxels.SIZE);
+        ItemStack block = new ItemStack(blockItem);
+        if (!player.getInventory().add(block)) ServerCompat.dropAt(player, block);
+        flash(player, Component.translatable("chysalis.msg.compacted", name(mat)));
+    }
+
+    // ------------------------------------------------------------------------------------------------
+    // Chisel Pad "Add" (spec 16.3)
+    // ------------------------------------------------------------------------------------------------
+
+    static void padAdd(ServerPlayer player, ServerLevel level, ToolPayload p) {
+        BlockState mat = null;
+        for (InteractionHand h : InteractionHand.values()) {
+            ItemStack s = player.getItemInHand(h);
+            if (s.getItem() instanceof BitItem) { mat = s.get(ModComponents.BIT_MATERIAL); break; }
+        }
+        if (mat == null) {
+            for (InteractionHand h : InteractionHand.values()) {
+                ItemStack s = player.getItemInHand(h);
+                if (s.getItem() instanceof BitBagItem) {
+                    mat = s.getOrDefault(ModComponents.BAG, BagContents.EMPTY).selectedState();
+                    if (mat != null) break;
+                }
+            }
+        }
+        if (mat == null) {
+            VoxelGrid<BlockState> g = ChiselOps.read(level, p.pos(), true);
+            if (g != null) mat = g.dominantMaterial();
+        }
+        if (mat == null) {
+            flash(player, Component.translatable("chysalis.msg.pad_hold_bits"));
+            return;
+        }
+        int vx = Math.floorMod(p.arg(3, 0), 16), vy = Math.floorMod(p.arg(4, 0), 16), vz = Math.floorMod(p.arg(5, 0), 16);
+        ChiselOps.BrushSettings brush = ChiselOps.BrushSettings.of(p.arg(0, 1), p.arg(1, 0), p.arg(2, 0));
+        BlockState here = level.getBlockState(p.pos());
+        if (!ChiselRules.isChiseled(here) && !here.canBeReplaced() && !ChiselRules.canChisel(level, p.pos(), here)) {
+            flash(player, Component.translatable("chysalis.msg.cant_chisel", ChiselRules.whyNot(level, p.pos(), here)));
+            return;
+        }
+        ChiselOps.payFill(player, level, p.pos(), vx, vy, vz, ChiselOps.axisOf(p.face()), mat, p.face().getOpposite(), brush);
+        if (player.getMainHandItem().getItem() instanceof ChiselItem) wear(player, player.getMainHandItem(), InteractionHand.MAIN_HAND);
+    }
+}

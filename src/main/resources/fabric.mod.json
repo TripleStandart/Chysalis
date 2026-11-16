@@ -1,0 +1,43 @@
+{
+  "schemaVersion": 1,
+  "id": "chysalis",
+  "version": "${version}",
+  "name": "Chysalis",
+  "description": "Chisels and bits: carve any full block into a 16x16x16 grid of bits with seamless textures. Physalis + chisel.",
+  "authors": [
+    "flopside"
+  ],
+  "contributors": [
+    "Claude (Anthropic)"
+  ],
+  "contact": {},
+  "license": "MIT",
+  "icon": "assets/chysalis/icon.png",
+  "environment": "*",
+  "entrypoints": {
+    "main": [
+      "dev.chysalis.Chysalis"
+    ],
+    "client": [
+      "dev.chysalis.client.ChysalisClient"
+    ],
+    "modmenu": [
+      "dev.chysalis.client.ModMenuIntegration"
+    ]
+  },
+  "depends": {
+    "fabricloader": ">=0.20.1",
+    "minecraft": "~26.3",
+    "java": ">=25",
+    "fabric-api": "*"
+  },
+  "mixins": [
+    {
+      "config": "chysalis.client.mixins.json",
+      "environment": "client"
+    }
+  ],
+  "suggests": {
+    "modmenu": "*"
+  }
+}

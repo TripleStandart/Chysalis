@@ -1,0 +1,17 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "misc",
+  "pattern": [
+    "LTL",
+    "L L",
+    "LLL"
+  ],
+  "key": {
+    "L": "minecraft:leather",
+    "T": "minecraft:string"
+  },
+  "result": {
+    "id": "chysalis:bit_bag",
+    "count": 1
+  }
+}

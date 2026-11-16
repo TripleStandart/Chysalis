@@ -1,0 +1,104 @@
+# Chysalis port status (v0.2.3)
+
+Written 2026-11-14 against Minecraft 26.3, Fabric Loader 0.20.1, Fabric API 0.163.0+26.3, Loom 1.17, Gradle 9.6.0, Java 25.
+Spec: `FEATURE_SPEC.md` (the complete description of the Luanti mod).
+
+## How far it is verified
+
+| Part | State |
+|---|---|
+| `dev.chysalis.voxel` (pure Java) | **Compiled and tested**: 27 unit tests pass. New in 0.2: shaper orientation (all 8 orientations are permutations, slope rises away from the player, upside down works), smooth meshes for all 21 smooth shapes (inside the block, winding matches normals, high side matches the voxel shape in every turn), stamp patterns (face mapping, carve, reset, turn, mirror), beam maths (length, cost, cells, occupancy, snapping). |
+| v0.1 Minecraft code | compiled by the user (two rounds of fixes). |
+| v0.2 Minecraft code | **Written, syntax-checked, not compiled** (no access to Fabric's Maven here). Cross-references between the mod's own classes were checked with javac. |
+
+**First thing to do:** `./gradlew build` and send the log. New API calls that could have shifted in 26.3:
+
+1. `ClientPreAttackCallback` (left clicks incl. air) - `ClientInput`
+2. `LevelRenderEvents.COLLECT_SUBMITS`, `LevelRenderContext#submitNodeCollector/poseStack/levelState().cameraRenderState.pos` - `WorldOverlays`
+3. `GuiGraphicsExtractor` (`fill`, `text`, `blitSprite`), `Screen#extractRenderState` - all in `UiDraw` + screen overrides
+4. `ImageButton(x, y, w, h, WidgetSprites, OnPress, Component)` + `WidgetSprites(id, id)` - `ClientCompat.spriteButton`
+5. `AttachmentRegistry.create(id, builder -> builder.persistent(codec).initializer(...))`, `ServerLevel#getAttached/setAttached` - `BeamRegistry`
+6. `PayloadTypeRegistry.clientboundPlay()`
+7. `BlockAndTintGetter#getBrightness(LightLayer, BlockPos)` (beam light) - `ClientBeams.light`
+
+## 0.2.3: which blocks are chiselable, and safeguards
+
+Detection (`ChiselRules.verdict`), in order:
+1. Hard refusals no list can override: air, fluids, block entities, non-model render shape, unbreakable.
+2. Owner lists: `config/chysalis-blocks.properties` (`/chysalis block allow|deny|auto <block>`), tags `#chysalis:not_chiselable`, `#chysalis:chiselable`.
+3. Interactive blocks: `BlockInspector` checks by reflection whether any class of the block overrides `useWithoutItem`, `useItemOn`, `getMenuProvider` or `newBlockEntity` (covers blocks of other mods), plus the classic class list and redstone sources.
+4. Shape: the visible (outline) shape must lie on the 1/16 grid; full or (Chisel only) box-shaped.
+5. "Unsure" flags for mod blocks: behaviour overrides in mod classes (tick, entityInside, neighborChanged ...), see-through non-glass, light emission.
+
+Client gate (`ChiselGate`, before the first action on a plain block):
+- `ModelCheck` replays the model and compares it with the shape on the bit grid (flat, axis-aligned, grid-aligned faces on solid matter; every visible side covered). A 3D model is refused.
+- Unsure blocks open a one-time question (Chisel it / Never / Not now), remembered in `config/chysalis-block-choices.properties`; the confirmation is sent to the server (`ToolPayload.VOUCH`), which refuses unsure blocks without it.
+
+Safety nets:
+- Every server tool action runs inside `ChiselRules.runAs`: an exception cancels the action, puts the block on the deny list and tells the player instead of crashing.
+- Rendering: unreadable models fall back to a plain texture in the block's map colour; errors in the chunk model are caught.
+- `/chysalis undo`: restores the original block of the player's most recently chiseled block (bits for carved voxels are taken back in survival).
+
+Also fixed: faces inside the block (slab tops, stair steps) had no texture mapping; "full" now uses the visible shape (soul sand, mud).
+
+## 0.2.2: performance (what the Chisels & Bits Fabric port learned)
+
+The Chisels & Bits Fabric 26.2 port (westernbear/ChiselsAndBits, PR #10) went from single-digit FPS in chiseled-heavy worlds to normal by (1) baking chiseled blocks into the chunk mesh instead of drawing them every frame through a block entity renderer, (2) one immutable mesh per distinct shape, (3) never emitting faces against opaque bits and dropping block-edge faces covered by an opaque neighbouring chiseled block. Bits and Chisels (CoolMineman) likewise uses greedy meshing + the Fabric Renderer API. Chysalis now does all three:
+
+- `VoxelBlockModel` (wraps the block model via `ModelLoadingPlugin#modifyBlockModelAfterBake`, `WrapperBlockStateModel`) emits `BakedShape` quads in `emitQuads`; data from `RenderDataBlockEntity#getRenderData` / `getBlockEntityRenderData` (thread-safe on chunk builder threads). Chunks re-mesh only when a block changes. Side effect: smooth lighting and ambient occlusion on chiseled and shaped blocks.
+- `BakedShape`: flat arrays, shared per distinct content (soft-reference cache), tints applied at emit time (biome-dependent), resource reload detected.
+- Culling: interior faces (FaceMesher), `cullTest` against full neighbours, and chiseled-chiseled culling against the neighbour's opaque touching layer.
+- The block entity renderers stay registered as a fallback and stand down as soon as the terrain path produces geometry (e.g. if another renderer doesn't support the Fabric Renderer API).
+- World previews (stamp, blueprint ghost, pad cursor) are cached and rebuilt only when their inputs change.
+- New risk points: `ModelLoadingPlugin`/`WrapperBlockStateModel` names, `QuadEmitter#chunkLayer`, `getBlockEntityRenderData` on `BlockAndTintGetter`.
+
+## 0.2.1 additions
+
+- Radial brush menu re-laid out: labels sit outside the ring beside their button, the centre column (icon, names, Extrude, Precision | Done) is sized to fit inside the ring.
+- First-person tool animations (Punchy!-style), toggle + strength + arm-swing mode in a config screen (Mod Menu "Configure" button; also `config/chysalis-client.properties`).
+- New risk points: mixin `ItemInHandRendererMixin` targets `ItemInHandRenderer#renderArmWithItem` (optional injectors: if the name changed, animations silently do nothing), mixin compatibility level `JAVA_25`, Mod Menu 21.0.0 compile-only dependency, `Minecraft#getDeltaTracker`.
+
+## Feature coverage (spec sections)
+
+| Spec | Feature | State |
+|---|---|---|
+| 2.2 | Normalisation: empty -> air, one full-cube material -> the original block (same state), **a slab / stair carved and restored to its own shape -> the original slab / stair** | done |
+| 3.1 | Chiselable rules incl. interactive blocks (doors, gates, buttons, levers, plates, rails, redstone, block entities), connecting shapes, shaped blocks, beams | done |
+| 3.1 | Partial box blocks (slabs, stairs, paths) with the Chisel only | done |
+| 3.2 | Valid-target rule + messages for whole-block tools | done |
+| 3.3 | Bit economy, all-or-nothing checks "Need N more bits of X" | done |
+| 3.5 | Right-click pass-through on interactive blocks | done |
+| 3.6 | Durability: chisel 1000, shaper 500, crowbar 300 (config) | done |
+| 6 | Chisel: carve, restore, sneak = next shape, sprint key = next size, extrude through n blocks | done |
+| 7 | Radial brush menu with the Luanti images (normal/hover/selected), hub icon, Precision, Extrude, Done | done |
+| 8 | Bits: place with brush, compaction (sprint + right-click; 4096 bits from inventory + bags, since stacks hold 64) | done |
+| 9 | Bit Bag screen: Use / Take / Store all bits / Brush / Close, scrolling | done |
+| 10 | Chiseled block item "Chiseled <material>" | done (icon is generic) |
+| 11 | Wrench on chiseled blocks, shaped blocks (turn / flip), beams (24 orientations, sprint = +4, mirror) | done |
+| 12 | Block Shaper: smooth and stepped pages, 29 shapes, orientation from facing, upside down from the underside, Full block restore (shaped free, chiseled paid), detail setting | done |
+| 12.6 | Shape menu with icons (7 columns), page buttons, gold highlight, hints | done |
+| 13 | Shaped block: smooth mesh with planar-projected textures, collision, item "<Shape> (<Material>)", placing keeps orientation rules | done |
+| 14 | Stamp: copy / carve / reset (paid), sprint = turn, panel (preview, mode, turn, mirror, clear), red preview in the world | done |
+| 15 | Blueprint: copy / place (paid), sprint = turn, placement panel (D-pad, Out / In, Turn, Tilt, Roll, Mirror, Place, Clear, side), ghost preview (red when blocked, max 90 boxes), filled icon | done |
+| 16 | Chisel Pad: side panel, slice grid, cursor across block borders, D-pad, Out / In, Carve / Add, brush disc, grid toggle, panel side, yellow world cursor, `/chysalis pad` | done (grid cells use the material's map colour, not the texture pixel) |
+| 17 | Beam Tool: start / end, snapping (7 modes), ghost, cost W*W*L, settings screen (material, thickness, snapping, "use the block I look at"), collision cells, registry, exact refund | done (selectors with arrows instead of dropdowns) |
+| 18 | Crowbar | done |
+| 19 | Options key (G): per tool | done |
+| 20 | Commands | `/chysalis bits`, `/chysalis tools`, `/chysalis tool <name>`, `/chysalis kit`, `/chysalis pad`, `/chysalis recipes` |
+| 21 | Settings | drop_bits, chisel_uses, shaper_uses, shaper_detail, bag_capacity, beam_max_length, crowbar_uses, wrench_uses |
+| 24 | Touch screen | not applicable to Minecraft |
+
+## Decisions
+
+- **Bits:** 64 per stack (vanilla limit), plus the Bit Bag. Compaction counts all bits you carry.
+- **Options key:** G, rebindable. Aux1 = the sprint key.
+- **Beam collision:** exact voxel collision cells (invisible blocks, can't be mined; only the Crowbar breaks beams).
+- **Shaped block collision:** sampled at 2-voxel steps (8x8x8), like the Luanti octant idea but finer.
+
+## Known gaps
+
+- Bit / chiseled item icons are generic (no per-material icon).
+- No LOD for extremely detailed blocks (`max_boxes`).
+- Chiseled and shaped blocks render with one light level per block (no smooth lighting).
+- German translation only covers v0.1 texts; new texts fall back to English.
+- Icon redesign deferred.
