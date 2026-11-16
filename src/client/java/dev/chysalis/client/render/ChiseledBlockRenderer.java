@@ -20,6 +20,8 @@ import org.jspecify.annotations.Nullable;
  * section 5, route 2) is a FabricBlockStateModel fed through RenderDataBlockEntity, reusing ChiselMesh.
  */
 public class ChiseledBlockRenderer implements BlockEntityRenderer<ChiseledBlockEntity, ChiseledRenderState> {
+    private static boolean loggedFallback;
+
     public ChiseledBlockRenderer(BlockEntityRendererProvider.Context context) {
     }
 
@@ -36,11 +38,18 @@ public class ChiseledBlockRenderer implements BlockEntityRenderer<ChiseledBlockE
             state.mesh = null;
             return;
         }
+        if (!loggedFallback) {
+            loggedFallback = true;
+            dev.chysalis.Chysalis.LOG.warn("Chysalis: chiseled blocks are drawn by the block entity renderer (fallback, "
+                    + "per-block lighting). The terrain path has not produced geometry yet.");
+        }
         Object cached = be.clientMesh;
         if (!(cached instanceof ChiselMesh) && be.getLevel() != null) {
             cached = ChiselMesh.build(be.gridView(), ClientCompat.tintGetter(be.getLevel()), be.getBlockPos());
             be.clientMesh = cached;
         }
+        state.faceLight = be.getLevel() == null ? null
+                : FaceLight.of(ClientCompat.tintGetter(be.getLevel()), be.getBlockPos(), state.lightCoords);
         state.mesh = cached instanceof ChiselMesh m ? m : null;
     }
 
@@ -48,7 +57,8 @@ public class ChiseledBlockRenderer implements BlockEntityRenderer<ChiseledBlockE
     public void submit(ChiseledRenderState state, PoseStack poseStack, SubmitNodeCollector collector, CameraRenderState camera) {
         ChiselMesh mesh = state.mesh;
         if (mesh == null) return;
-        final int light = state.lightCoords;
+        final int[] light = state.faceLight != null ? state.faceLight : new int[]{state.lightCoords, state.lightCoords,
+                state.lightCoords, state.lightCoords, state.lightCoords, state.lightCoords};
         for (ChiselMesh.Group g : mesh.groups()) {
             collector.submitCustomGeometry(poseStack, g.renderType(), (pose, vc) -> g.emit(pose, vc, light));
         }

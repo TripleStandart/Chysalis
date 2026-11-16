@@ -28,6 +28,19 @@ public final class ChiselMesh {
     private static final int GLASS_CUT_TINT = 0xFFD6E6FF;
 
     public record Group(RenderType renderType, float[] data, int vertices) {
+        /** Light per side (FaceLight order), chosen by each vertex's normal. */
+        public void emit(PoseStack.Pose pose, VertexConsumer vc, int[] faceLight) {
+            float[] d = data;
+            for (int i = 0, o = 0; i < vertices; i++, o += STRIDE) {
+                vc.addVertex(pose, d[o], d[o + 1], d[o + 2])
+                        .setColor(Float.floatToRawIntBits(d[o + 5]))
+                        .setUv(d[o + 3], d[o + 4])
+                        .setOverlay(OverlayTexture.NO_OVERLAY)
+                        .setLight(faceLight[FaceLight.dir(d[o + 6], d[o + 7], d[o + 8])])
+                        .setNormal(pose, d[o + 6], d[o + 7], d[o + 8]);
+            }
+        }
+
         public void emit(PoseStack.Pose pose, VertexConsumer vc, int light) {
             float[] d = data;
             for (int i = 0, o = 0; i < vertices; i++, o += STRIDE) {

@@ -273,7 +273,8 @@ public final class BakedShape {
                 e.color(k, c);
             }
             e.nominalFace(DIRS[d]);
-            e.cullFace(null);
+            // on the block boundary: lit from the block in front, like the faces of a normal block
+            e.cullFace(boundary ? DIRS[d] : null);
             e.tintIndex(-1);
             if (layer[q] != null) e.chunkLayer(layer[q]);
             e.emit();

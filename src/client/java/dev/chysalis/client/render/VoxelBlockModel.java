@@ -27,6 +27,7 @@ public final class VoxelBlockModel extends WrapperBlockStateModel {
     /** Set once the terrain path has produced geometry; the block entity renderers then stand down. */
     public static volatile boolean active;
     private static volatile boolean warned;
+    private static volatile boolean loggedWrap;
 
     private VoxelBlockModel(BlockStateModel wrapped) {
         super(wrapped);
@@ -36,7 +37,13 @@ public final class VoxelBlockModel extends WrapperBlockStateModel {
     public static void register() {
         ModelLoadingPlugin.register(ctx -> ctx.modifyBlockModelAfterBake().register((model, context) -> {
             BlockState st = context.state();
-            if (st.is(ModBlocks.CHISELED) || st.is(ModBlocks.SHAPED)) return new VoxelBlockModel(model);
+            if (st.is(ModBlocks.CHISELED) || st.is(ModBlocks.SHAPED)) {
+                if (!loggedWrap) {
+                    loggedWrap = true;
+                    dev.chysalis.Chysalis.LOG.info("Chysalis: terrain model installed for chiseled and shaped blocks");
+                }
+                return new VoxelBlockModel(model);
+            }
             return model;
         }));
     }
@@ -51,6 +58,7 @@ public final class VoxelBlockModel extends WrapperBlockStateModel {
             if (data instanceof VoxelGrid<?> g) shape = BakedShape.of((VoxelGrid<BlockState>) g, blockView, pos);
             else if (data instanceof ShapedBlockEntity.Data d) shape = BakedShape.of(d, blockView, pos);
             if (shape == null) return;
+            if (!active) dev.chysalis.Chysalis.LOG.info("Chysalis: chiseled blocks are drawn in the terrain mesh (fast path)");
             active = true;
             shape.emit(emitter, blockView, pos, cullTest::test);
         } catch (Throwable t) {

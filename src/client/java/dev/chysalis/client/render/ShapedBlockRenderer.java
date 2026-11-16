@@ -37,13 +37,16 @@ public class ShapedBlockRenderer implements BlockEntityRenderer<ShapedBlockEntit
             cached = ShapedMesh.build(be.data(), ClientCompat.tintGetter(be.getLevel()), be.getBlockPos());
             be.clientMesh = cached;
         }
+        state.faceLight = be.getLevel() == null ? null
+                : FaceLight.of(ClientCompat.tintGetter(be.getLevel()), be.getBlockPos(), state.lightCoords);
         state.groups = cached instanceof List ? (List<ChiselMesh.Group>) cached : null;
     }
 
     @Override
     public void submit(ShapedRenderState state, PoseStack poseStack, SubmitNodeCollector collector, CameraRenderState camera) {
         if (state.groups == null) return;
-        final int light = state.lightCoords;
+        final int[] light = state.faceLight != null ? state.faceLight : new int[]{state.lightCoords, state.lightCoords,
+                state.lightCoords, state.lightCoords, state.lightCoords, state.lightCoords};
         for (ChiselMesh.Group g : state.groups) {
             collector.submitCustomGeometry(poseStack, g.renderType(), (pose, vc) -> g.emit(pose, vc, light));
         }
