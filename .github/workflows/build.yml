@@ -5,6 +5,10 @@ on:
   pull_request:
   workflow_dispatch:
 
+# Pushing a tag like v0.2.4 builds the mod and publishes the jar as a GitHub Release.
+permissions:
+  contents: write
+
 jobs:
   build:
     runs-on: ubuntu-latest
@@ -34,3 +38,22 @@ jobs:
             build/libs/*.jar
             !build/libs/*-sources.jar
           if-no-files-found: error
+
+      - name: Check that the tag matches mod_version
+        if: startsWith(github.ref, 'refs/tags/v')
+        run: |
+          version=$(grep '^mod_version=' gradle.properties | cut -d= -f2)
+          if [ "v$version" != "${GITHUB_REF_NAME}" ]; then
+            echo "Tag ${GITHUB_REF_NAME} does not match mod_version=$version" >&2
+            exit 1
+          fi
+
+      - name: Publish release
+        if: startsWith(github.ref, 'refs/tags/v')
+        uses: softprops/action-gh-release@v2
+        with:
+          name: Chysalis ${{ github.ref_name }}
+          generate_release_notes: true
+          files: |
+            build/libs/*.jar
+            !build/libs/*-sources.jar
