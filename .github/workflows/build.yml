@@ -4,10 +4,8 @@ on:
   push:
   pull_request:
   workflow_dispatch:
-  release:
-    types: [published]
 
-# Pushing a tag like v0.2.4, or publishing a release for it, builds the mod and attaches the jar to the release.
+# A push to main whose mod_version has no release yet publishes the jar as release v<mod_version>.
 permissions:
   contents: write
 
@@ -41,21 +39,16 @@ jobs:
             !build/libs/*-sources.jar
           if-no-files-found: error
 
-      - name: Check that the tag matches mod_version
-        if: startsWith(github.ref, 'refs/tags/v')
+      - name: Publish release for a new mod_version
+        if: github.event_name != 'pull_request' && github.ref == 'refs/heads/main'
+        env:
+          GH_TOKEN: ${{ github.token }}
         run: |
-          version=$(grep '^mod_version=' gradle.properties | cut -d= -f2)
-          if [ "v$version" != "${GITHUB_REF_NAME}" ]; then
-            echo "Tag ${GITHUB_REF_NAME} does not match mod_version=$version" >&2
-            exit 1
+          version=$(grep '^mod_version=' gradle.properties | cut -d= -f2 | tr -d '[:space:]')
+          tag="v$version"
+          if gh release view "$tag" >/dev/null 2>&1; then
+            echo "Release $tag already exists; bump mod_version to publish a new one."
+            exit 0
           fi
-
-      - name: Publish release
-        if: startsWith(github.ref, 'refs/tags/v')
-        uses: softprops/action-gh-release@v2
-        with:
-          name: Chysalis ${{ github.ref_name }}
-          generate_release_notes: true
-          files: |
-            build/libs/*.jar
-            !build/libs/*-sources.jar
+          jars=$(ls build/libs/*.jar | grep -v -- '-sources\.jar$')
+          gh release create "$tag" $jars --target "$GITHUB_SHA" --title "Chysalis $tag" --generate-notes
