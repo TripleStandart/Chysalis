@@ -9,7 +9,7 @@ This is a Minecraft **26.3 / Fabric Loader 0.20.1** port of the Luanti mod `chis
 
 Ready-made jars are on the [Releases page](https://github.com/TripleStandart/Chysalis/releases). Put the jar in your `mods` folder together with Fabric API (Minecraft 26.3, Fabric Loader 0.20.1+).
 
-**Making a release:** set `mod_version` in `gradle.properties`, commit, then push a matching tag, e.g. `git tag v0.2.5 && git push origin v0.2.5`. GitHub Actions builds the mod and publishes the jar as a release.
+**Making a release:** set `mod_version` in `gradle.properties`, commit, then push a matching tag (`git tag v0.2.5 && git push origin v0.2.5`) or create a release named after that tag on GitHub. GitHub Actions builds the mod and attaches the jar to the release.
 
 ## What is in this version (0.2.0)
 

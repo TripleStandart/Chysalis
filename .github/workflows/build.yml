@@ -4,8 +4,10 @@ on:
   push:
   pull_request:
   workflow_dispatch:
+  release:
+    types: [published]
 
-# Pushing a tag like v0.2.4 builds the mod and publishes the jar as a GitHub Release.
+# Pushing a tag like v0.2.4, or publishing a release for it, builds the mod and attaches the jar to the release.
 permissions:
   contents: write
 
