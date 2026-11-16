@@ -1,0 +1,5 @@
+net.minecraft.client.renderer.LevelRenderer
+net.minecraft.client.renderer.FirstPersonHandsAndItemsRenderer
+net.fabricmc.fabric.api.client.renderer.v1.mesh.MutableQuadView
+net.fabricmc.fabric.api.client.model.loading.v1.ModelModifier$AfterBakeBlock$Context
+net.minecraft.client.renderer.blockentity.state.BlockEntityRenderState
