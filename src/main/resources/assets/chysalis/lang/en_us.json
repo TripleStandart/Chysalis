@@ -91,7 +91,7 @@
   "item.chysalis.wrench.tip5": "(sprint key: jump to the next end face), sneak + right-click: mirror",
   "item.chysalis.bit.tip3": "Sprint key + right-click: compact 4096 bits into a block",
   "item.chysalis.bit.tip4": "4096 bits = 1 block",
-  "item.chysalis.bit_bag.tip3": "Sprint key + right-click: brush menu",
+  "item.chysalis.bit_bag.tip3": "Sprint key + right-click: brush menu. In the inventory: right-click bits to store them",
   "item.chysalis.shaper": "Block Shaper",
   "item.chysalis.shaper.tip1": "Left-click a full block: turn it into the selected shape",
   "item.chysalis.shaper.tip2": "Right-click: choose a shape (smooth slopes, curves, stairs, ...)",

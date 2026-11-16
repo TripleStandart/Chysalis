@@ -32,6 +32,7 @@
     "fabric-api": "*"
   },
   "mixins": [
+    "chysalis.mixins.json",
     {
       "config": "chysalis.client.mixins.json",
       "environment": "client"

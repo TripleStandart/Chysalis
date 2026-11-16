@@ -34,20 +34,31 @@ public final class BitInventory {
         return stack.is(ModItems.BIT) && material.equals(stack.get(ModComponents.BIT_MATERIAL));
     }
 
+    /** Puts up to n bits of mat into one bag stack (capacity permitting). Returns how many went in. */
+    public static int storeInto(ItemStack bagStack, BlockState mat, int n) {
+        if (!bagStack.is(ModItems.BIT_BAG) || n <= 0) return 0;
+        BagContents bag = bagStack.getOrDefault(ModComponents.BAG, BagContents.EMPTY);
+        int add = Math.min(n, ChysalisConfig.bagCapacity - bag.total());
+        if (add <= 0) return 0;
+        bagStack.set(ModComponents.BAG, bag.withCount(mat, bag.count(mat) + add));
+        return add;
+    }
+
+    /** Fills bits into the bags in the player's inventory (inventory order). Returns how many went in. */
+    public static int storeInBags(Player player, BlockState mat, int n) {
+        Inventory inv = player.getInventory();
+        int stored = 0;
+        for (int i = 0; i < inv.getContainerSize() && stored < n; i++) {
+            stored += storeInto(inv.getItem(i), mat, n - stored);
+        }
+        return stored;
+    }
+
     public static void give(Player player, Map<BlockState, Integer> counts) {
         Inventory inv = player.getInventory();
         for (Map.Entry<BlockState, Integer> e : counts.entrySet()) {
             BlockState mat = e.getKey();
-            int left = e.getValue();
-            for (int i = 0; i < inv.getContainerSize() && left > 0; i++) {
-                ItemStack s = inv.getItem(i);
-                if (!s.is(ModItems.BIT_BAG)) continue;
-                BagContents bag = s.getOrDefault(ModComponents.BAG, BagContents.EMPTY);
-                int add = Math.min(left, ChysalisConfig.bagCapacity - bag.total());
-                if (add <= 0) continue;
-                s.set(ModComponents.BAG, bag.withCount(mat, bag.count(mat) + add));
-                left -= add;
-            }
+            int left = e.getValue() - storeInBags(player, mat, e.getValue());
             while (left > 0) {
                 int n = Math.min(left, ModItems.BIT.getDefaultMaxStackSize());
                 ItemStack bits = makeBits(mat, n);
