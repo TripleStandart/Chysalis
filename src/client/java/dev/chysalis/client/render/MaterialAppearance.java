@@ -56,6 +56,18 @@ public final class MaterialAppearance {
     private static final Map<BlockState, MaterialAppearance> CACHE = new ConcurrentHashMap<>();
 
     /** Cached per block state; rebuilt automatically after a resource reload (new baked model instance). */
+    private static final net.minecraft.tags.TagKey<net.minecraft.world.level.block.Block> GLASS_BLOCKS =
+            net.minecraft.tags.TagKey.create(net.minecraft.core.registries.Registries.BLOCK,
+                    net.minecraft.resources.Identifier.fromNamespaceAndPath("c", "glass_blocks"));
+
+    /**
+     * Glass-like materials whose texture is a frame around a clear middle: the frame is drawn along the
+     * outline of the carved shape (FaceMesher framed mode) instead of along the old block edges.
+     */
+    public static boolean framed(BlockState state) {
+        return state.getBlock() instanceof net.minecraft.world.level.block.TransparentBlock || state.is(GLASS_BLOCKS);
+    }
+
     public static MaterialAppearance get(BlockState state, BlockAndTintGetter level, BlockPos pos) {
         BlockStateModel model = ClientCompat.blockModel(state);
         MaterialAppearance cached = CACHE.get(state);

@@ -68,13 +68,32 @@ public final class ClientInput {
     private static Item lastMainItem;
 
     public static KeyMapping optionsKey;
+    public static KeyMapping lieKey;
 
     private ClientInput() {}
+
+    /** Lie down / stand up (key toggles, jump stands up). */
+    private static void lieTick(net.minecraft.client.Minecraft mc) {
+        var p = mc.player;
+        if (p == null) return;
+        boolean lying = dev.chysalis.logic.LyingDown.isLying(p);
+        boolean toggle = false;
+        while (lieKey.consumeClick()) toggle = !toggle;
+        if (lying && (mc.options.keyJump.isDown() || p.getAbilities().flying || p.isPassenger() || p.isSleeping())) toggle = true;
+        if (!toggle) return;
+        lying = !lying;
+        dev.chysalis.logic.LyingDown.set(p, lying);
+        ClientPlayNetworking.send(new dev.chysalis.net.LiePayload(lying));
+        ClientCompat.overlay(Component.translatable(lying ? "chysalis.msg.lie_down" : "chysalis.msg.stand_up"));
+    }
 
     public static void init() {
         KeyMapping.Category category = KeyMapping.Category.register(Chysalis.id("main"));
         optionsKey = KeyMappingHelper.registerKeyMapping(new KeyMapping(
                 "key.chysalis.options", InputConstants.KEY_G, category));
+        lieKey = KeyMappingHelper.registerKeyMapping(new KeyMapping(
+                "key.chysalis.lie_down", InputConstants.KEY_Z, category));
+        ClientTickEvents.END_CLIENT_TICK.register(ClientInput::lieTick);
 
         ClientTickEvents.END_CLIENT_TICK.register(ClientInput::tick);
 

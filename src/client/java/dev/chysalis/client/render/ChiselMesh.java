@@ -69,16 +69,18 @@ public final class ChiselMesh {
         int n = palette.size();
         MaterialAppearance[] app = new MaterialAppearance[n + 1];
         boolean[] see = new boolean[n + 1];
+        boolean[] framed = new boolean[n + 1];
         int[][] tints = new int[n + 1][];
         for (int i = 1; i <= n; i++) {
             app[i] = MaterialAppearance.get(palette.get(i - 1), level, pos);
             see[i] = app[i].seeThrough;
+            framed[i] = see[i] && MaterialAppearance.framed(palette.get(i - 1));
         }
 
         Map<RenderType, Builder> builders = new LinkedHashMap<>();
         float[][] corner = new float[4][3];
         float[][] ab = new float[4][2];
-        for (FaceMesher.Face f : FaceMesher.faces(grid.raw(), see)) {
+        for (FaceMesher.Face f : FaceMesher.faces(grid.raw(), see, framed)) {
             MaterialAppearance a = app[f.material()];
             List<MaterialAppearance.Layer> layers = a.faces[f.dir()];
             if (layers.isEmpty()) continue;
@@ -88,12 +90,14 @@ public final class ChiselMesh {
             float p = f.plane() / 16f;
             float u0 = f.u0() / 16f, u1 = f.u1() / 16f, v0 = f.v0() / 16f, v1 = f.v1() / 16f;
             float[][] uv = {{u0, v0}, {u1, v0}, {u1, v1}, {u0, v1}};
+            float tu0 = f.tu0() / 16f, tu1 = f.tu1() / 16f, tv0 = f.tv0() / 16f, tv1 = f.tv1() / 16f;
+            float[][] tex = {{tu0, tv0}, {tu1, tv0}, {tu1, tv1}, {tu0, tv1}};
             for (int k = 0; k < 4; k++) {
                 corner[k][axis] = p;
                 corner[k][ua] = uv[k][0];
                 corner[k][va] = uv[k][1];
-                ab[k][0] = uv[k][0];
-                ab[k][1] = uv[k][1];
+                ab[k][0] = tex[k][0];
+                ab[k][1] = tex[k][1];
             }
             // counter-clockwise when seen from outside
             boolean flip = windingWrong(corner, nrm);

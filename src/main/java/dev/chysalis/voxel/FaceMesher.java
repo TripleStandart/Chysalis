@@ -30,12 +30,25 @@ public final class FaceMesher {
      * the rectangle spans [u0, u1) x [v0, v1) on the in-plane axes {@link #PLANE}. {@code material} is the
      * 1-based palette index. {@code interior} = the plane is not on the block boundary (a carved face).
      */
-    public record Face(int dir, int plane, int u0, int v0, int u1, int v1, int material, boolean interior) {}
+    public record Face(int dir, int plane, int u0, int v0, int u1, int v1, int material, boolean interior,
+                       int tu0, int tv0, int tu1, int tv1) {
+        public Face(int dir, int plane, int u0, int v0, int u1, int v1, int material, boolean interior) {
+            this(dir, plane, u0, v0, u1, v1, material, interior, u0, v0, u1, v1);
+        }
+    }
+
+    public static List<Face> faces(byte[] vox, boolean[] seeThrough) {
+        return faces(vox, seeThrough, null);
+    }
 
     /**
      * @param seeThrough indexed by 1-based palette index; true for glass-like materials (may be null)
+     * @param framed     indexed by 1-based palette index; true for materials whose texture has a frame
+     *                   (glass): the frame is drawn along the outline of each flat region of the carved
+     *                   shape instead of at the block edges. Texture coordinates {@code tu0..tv1} of the
+     *                   region's edge cells are moved onto the texture's border texels (may be null).
      */
-    public static List<Face> faces(byte[] vox, boolean[] seeThrough) {
+    public static List<Face> faces(byte[] vox, boolean[] seeThrough, boolean[] framed) {
         final int n = Voxels.N;
         List<Face> out = new ArrayList<>();
         int[] mask = new int[n * n];
@@ -70,10 +83,39 @@ public final class FaceMesher {
                 int plane = positive ? s + 1 : s;
                 boolean interior = plane != 0 && plane != n;
                 final int d = dir;
+                if (framed != null) frame(mask, n, framed, d, plane, interior, out);
                 greedy(mask, n, (u0, v0, u1, v1, m) -> out.add(new Face(d, plane, u0, v0, u1, v1, m, interior)));
             }
         }
         return out;
+    }
+
+    /**
+     * Edge cells of framed regions: emitted one by one with texture coordinates on the border texels
+     * (column 0 / 15, row 0 / 15) and removed from the mask. Inner cells keep their position as texture
+     * coordinate (always 1..14, i.e. inside the frame), so they still merge greedily.
+     */
+    static void frame(int[] mask, int n, boolean[] framed, int dir, int plane, boolean interior, List<Face> out) {
+        int[] edge = new int[n * n];
+        for (int v = 0; v < n; v++)
+            for (int u = 0; u < n; u++) {
+                int m = mask[u + n * v];
+                if (m == 0 || m >= framed.length || !framed[m]) continue;
+                boolean l = u == 0 || mask[u - 1 + n * v] != m, r = u == n - 1 || mask[u + 1 + n * v] != m;
+                boolean dn = v == 0 || mask[u + n * (v - 1)] != m, up = v == n - 1 || mask[u + n * (v + 1)] != m;
+                if (!(l || r || dn || up)) continue;
+                int tu = l ? 0 : r ? n - 1 : Math.max(1, Math.min(n - 2, u));
+                int tv = dn ? 0 : up ? n - 1 : Math.max(1, Math.min(n - 2, v));
+                edge[u + n * v] = 1 + (tu | tv << 8);
+            }
+        for (int v = 0; v < n; v++)
+            for (int u = 0; u < n; u++) {
+                int e = edge[u + n * v];
+                if (e == 0) continue;
+                int tu = (e - 1) & 0xFF, tv = (e - 1) >> 8;
+                out.add(new Face(dir, plane, u, v, u + 1, v + 1, mask[u + n * v], interior, tu, tv, tu + 1, tv + 1));
+                mask[u + n * v] = 0;
+            }
     }
 
     interface RectSink { void accept(int u0, int v0, int u1, int v1, int material); }

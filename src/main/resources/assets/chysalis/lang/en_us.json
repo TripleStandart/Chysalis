@@ -346,5 +346,8 @@
   "chysalis.jade.line": "%s x %s",
   "chysalis.jade.more": "... %s more (hold the details key)",
   "chysalis.jade.shaped": "%s of %s",
-  "config.jade.plugin_chysalis.bits": "Chysalis bits"
+  "config.jade.plugin_chysalis.bits": "Chysalis bits",
+  "key.chysalis.lie_down": "Lie down / stand up",
+  "chysalis.msg.lie_down": "Lying down (press again or jump to stand up)",
+  "chysalis.msg.stand_up": "Standing up"
 }

@@ -198,6 +198,25 @@ class VoxelCoreTest {
     }
 
     @Test
+    void framedGlassBorderFollowsOutline() {
+        // a glass slab 4 voxels high: the side faces get their frame at the slab's top edge, not at y = 15
+        VoxelGrid<String> g = VoxelGrid.empty();
+        int glass = g.materialIndex("glass");
+        for (int x = 0; x < 16; x++) for (int z = 0; z < 16; z++) for (int y = 0; y < 4; y++) g.set(Voxels.index(x, y, z), glass);
+        boolean[] framed = {false, true};
+        List<FaceMesher.Face> north = FaceMesher.faces(g.raw(), framed, framed).stream()
+                .filter(f -> f.dir() == FaceMesher.NORTH).toList();
+        int area = 0;
+        for (FaceMesher.Face f : north) {
+            area += (f.u1() - f.u0()) * (f.v1() - f.v0());
+            if (f.v0() == 3) assertEquals(15, f.tv0(), "top row of the slab uses the frame row");
+            if (f.v0() == 0) assertEquals(0, f.tv0(), "bottom row uses the bottom frame row");
+            if (f.v0() > 0 && f.v0() < 3 && f.u0() > 0 && f.u1() < 16) assertEquals(f.v0(), f.tv0(), "inside keeps its texel");
+        }
+        assertEquals(16 * 4, area);
+    }
+
+    @Test
     void faceMesherGlassCulling() {
         VoxelGrid<String> g = VoxelGrid.empty();
         int glass = g.materialIndex("glass");

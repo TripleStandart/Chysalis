@@ -112,11 +112,13 @@ public final class BakedShape {
         int n = palette.size();
         MaterialAppearance[] app = new MaterialAppearance[n];
         boolean[] see = new boolean[n + 1];
+        boolean[] framed = new boolean[n + 1];
         int[] force = new int[n];
         MaterialAppearance[] track = new MaterialAppearance[n];
         for (int i = 0; i < n; i++) {
             app[i] = MaterialAppearance.get(palette.get(i), level, pos);
             see[i + 1] = app[i].seeThrough;
+            framed[i + 1] = see[i + 1] && MaterialAppearance.framed(palette.get(i));
             track[i] = app[i];
             if (app[i].isEmpty()) {
                 // unreadable model: plain stone texture in the block's map colour instead of an invisible block
@@ -129,7 +131,7 @@ public final class BakedShape {
         Builder b = new Builder();
         float[][] corner = new float[4][3];
         float[][] ab = new float[4][2];
-        for (FaceMesher.Face f : FaceMesher.faces(grid.raw(), see)) {
+        for (FaceMesher.Face f : FaceMesher.faces(grid.raw(), see, framed)) {
             MaterialAppearance a = app[f.material() - 1];
             List<MaterialAppearance.Layer> layers = a.faces[f.dir()];
             if (layers.isEmpty()) continue;
@@ -139,12 +141,14 @@ public final class BakedShape {
             float p = f.plane() / 16f;
             float u0 = f.u0() / 16f, u1 = f.u1() / 16f, v0 = f.v0() / 16f, v1 = f.v1() / 16f;
             float[][] r = {{u0, v0}, {u1, v0}, {u1, v1}, {u0, v1}};
+            float tu0 = f.tu0() / 16f, tu1 = f.tu1() / 16f, tv0 = f.tv0() / 16f, tv1 = f.tv1() / 16f;
+            float[][] tex = {{tu0, tv0}, {tu1, tv0}, {tu1, tv1}, {tu0, tv1}};
             for (int k = 0; k < 4; k++) {
                 corner[k][axis] = p;
                 corner[k][ua] = r[k][0];
                 corner[k][va] = r[k][1];
-                ab[k][0] = r[k][0];
-                ab[k][1] = r[k][1];
+                ab[k][0] = tex[k][0];
+                ab[k][1] = tex[k][1];
             }
             boolean flip = windingWrong(corner, nrm);
             short[] rc = f.interior() ? null : new short[]{(short) f.u0(), (short) f.v0(), (short) f.u1(), (short) f.v1()};
