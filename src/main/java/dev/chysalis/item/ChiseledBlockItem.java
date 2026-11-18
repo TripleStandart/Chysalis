@@ -51,5 +51,19 @@ public class ChiseledBlockItem extends BlockItem {
         }
         tooltip.accept(Component.translatable("item.chysalis.chiseled.bits", g.filledCount(), g.palette().size())
                 .withStyle(ChatFormatting.DARK_GRAY));
+        // bits per material, largest first (also shown by Jade for placed blocks)
+        int[] counts = g.counts();
+        java.util.List<Integer> order = new java.util.ArrayList<>();
+        for (int i = 1; i < counts.length; i++) if (counts[i] > 0) order.add(i);
+        order.sort((a, b) -> counts[b] - counts[a]);
+        int shown = 0;
+        for (int i : order) {
+            if (shown++ >= 8) {
+                tooltip.accept(Component.translatable("item.chysalis.bit_bag.more", order.size() - 8).withStyle(ChatFormatting.DARK_GRAY));
+                break;
+            }
+            tooltip.accept(Component.translatable("item.chysalis.bit_bag.line", counts[i], g.palette().get(i - 1).getBlock().getName())
+                    .withStyle(ChatFormatting.GRAY));
+        }
     }
 }

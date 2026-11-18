@@ -17,6 +17,11 @@ repositories {
 		name = "Terraformers"
 		url = "https://maven.terraformersmc.com/"
 	}
+	// Jade (optional, block tooltip with bits per material)
+	exclusiveContent {
+		forRepository { maven { name = "Modrinth"; url = "https://api.modrinth.com/maven" } }
+		filter { includeGroup "maven.modrinth" }
+	}
 }
 
 loom {
@@ -37,6 +42,8 @@ dependencies {
 	implementation "net.fabricmc.fabric-api:fabric-api:${project.fabric_api_version}"
 	// Optional: Mod Menu config screen. Compile only, so Chysalis runs fine without it.
 	compileOnly "com.terraformersmc:modmenu:${project.modmenu_version}"
+	// Optional: Jade plugin (bits per material when looking at a chiseled block). Compile only.
+	compileOnly "maven.modrinth:jade:${project.jade_version}"
 
 	// The voxel core (dev.chysalis.voxel) has no Minecraft dependency and is unit-tested.
 	testImplementation platform("org.junit:junit-bom:${project.junit_version}")

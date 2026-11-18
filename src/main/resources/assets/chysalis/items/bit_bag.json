@@ -1,6 +1,31 @@
 {
   "model": {
-    "type": "minecraft:model",
-    "model": "chysalis:item/bit_bag"
+    "type": "minecraft:select",
+    "property": "minecraft:display_context",
+    "cases": [
+      {
+        "when": "gui",
+        "model": {
+          "type": "minecraft:composite",
+          "models": [
+            {
+              "type": "minecraft:model",
+              "model": "chysalis:item/bit_bag"
+            },
+            {
+              "type": "minecraft:special",
+              "base": "chysalis:item/preview_overlay",
+              "model": {
+                "type": "chysalis:bag_bit"
+              }
+            }
+          ]
+        }
+      }
+    ],
+    "fallback": {
+      "type": "minecraft:model",
+      "model": "chysalis:item/bit_bag"
+    }
   }
 }

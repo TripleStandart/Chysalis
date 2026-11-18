@@ -16,6 +16,7 @@ public final class ChysalisClient implements ClientModInitializer {
         dev.chysalis.client.render.VoxelBlockModel.register();
         BlockEntityRenderers.register(ModBlockEntities.CHISELED, ChiseledBlockRenderer::new);
         BlockEntityRenderers.register(ModBlockEntities.SHAPED, ShapedBlockRenderer::new);
+        dev.chysalis.client.render.ItemPreviews.register();
         ClientInput.init();
         WorldOverlays.init();
     }

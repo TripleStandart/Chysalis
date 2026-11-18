@@ -1,6 +1,23 @@
 {
   "model": {
-    "type": "minecraft:model",
-    "model": "chysalis:item/bit"
+    "type": "minecraft:condition",
+    "property": "minecraft:has_component",
+    "component": "chysalis:bit_material",
+    "on_true": {
+      "type": "minecraft:composite",
+      "models": [
+        {
+          "type": "minecraft:special",
+          "base": "chysalis:item/preview_bit",
+          "model": {
+            "type": "chysalis:bit"
+          }
+        }
+      ]
+    },
+    "on_false": {
+      "type": "minecraft:model",
+      "model": "chysalis:item/bit"
+    }
   }
 }

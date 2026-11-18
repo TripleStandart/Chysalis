@@ -1,6 +1,35 @@
 {
   "model": {
-    "type": "minecraft:model",
-    "model": "chysalis:item/chiseled"
+    "type": "minecraft:condition",
+    "property": "minecraft:has_component",
+    "component": "chysalis:voxels",
+    "on_true": {
+      "type": "minecraft:select",
+      "property": "minecraft:display_context",
+      "cases": [
+        {
+          "when": "gui",
+          "model": {
+            "type": "minecraft:special",
+            "base": "chysalis:item/preview_gui",
+            "model": {
+              "type": "chysalis:chiseled",
+              "gui": true
+            }
+          }
+        }
+      ],
+      "fallback": {
+        "type": "minecraft:special",
+        "base": "chysalis:item/preview_block",
+        "model": {
+          "type": "chysalis:chiseled"
+        }
+      }
+    },
+    "on_false": {
+      "type": "minecraft:model",
+      "model": "chysalis:item/chiseled"
+    }
   }
 }
