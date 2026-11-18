@@ -1,12 +1,8 @@
-echo "=== jade api"
-J=$(find ~/.gradle -name 'jade-26.3.5*.jar' | grep -v sources | head -1)
-echo "jar: $J"
-for c in snownee.jade.api.IWailaPlugin snownee.jade.api.IWailaClientRegistration snownee.jade.api.IWailaCommonRegistration \
-  snownee.jade.api.IBlockComponentProvider snownee.jade.api.IComponentProvider snownee.jade.api.IToggleableProvider \
-  snownee.jade.api.IServerDataProvider snownee.jade.api.BlockAccessor snownee.jade.api.Accessor snownee.jade.api.ITooltip \
-  snownee.jade.api.config.IPluginConfig snownee.jade.api.WailaPlugin snownee.jade.api.IJadeProvider snownee.jade.api.ui.IElementHelper; do
-  echo "--- $c"; javap -cp "$J:$CP" "$c" 2>&1 | head -60
-done
-unzip -p "$J" fabric.mod.json 2>/dev/null | head -40 || jar xf "$J" fabric.mod.json
-echo "=== GuiGraphicsExtractor / tooltip"
-javap -cp "$CP" net.minecraft.client.gui.screens.Screen 2>&1 | grep -i "scroll\|mouse" | head
+echo "=== Player pose"
+javap -p -cp "$CP" net.minecraft.world.entity.player.Player | grep -i "pose\|crouch\|swim" 
+javap -p -cp "$CP" net.minecraft.world.entity.Entity | grep -i "setPose\|getPose\|refreshDimensions\|canEnterPose"
+javap -p -cp "$CP" net.minecraft.world.entity.LivingEntity | grep -i "pose"
+javap -p -cp "$CP" net.minecraft.client.player.LocalPlayer | grep -i "pose\|crouch\|swim\|aiStep"
+echo "=== conventional glass tags"
+for j in $(echo $CP | tr ':' ' '); do jar tf "$j" 2>/dev/null | grep -i 'convention/v2/ConventionalBlockTags' ; done | sort -u
+javap -cp "$CP" net.fabricmc.fabric.api.tag.convention.v2.ConventionalBlockTags 2>/dev/null | grep -i glass
