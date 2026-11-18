@@ -23,6 +23,9 @@
     ],
     "modmenu": [
       "dev.chysalis.client.ModMenuIntegration"
+    ],
+    "jade": [
+      "dev.chysalis.client.compat.JadePlugin"
     ]
   },
   "depends": {
@@ -39,6 +42,7 @@
     }
   ],
   "suggests": {
-    "modmenu": "*"
+    "modmenu": "*",
+    "jade": "*"
   }
 }

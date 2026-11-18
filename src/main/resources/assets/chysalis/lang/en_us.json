@@ -341,5 +341,10 @@
   "chysalis.config.previews.tip": "How chiseled blocks look in inventory slots. Bits always show their block's texture.",
   "chysalis.config.previews.0": "rotating 3D",
   "chysalis.config.previews.1": "still 3D",
-  "chysalis.config.previews.2": "flat 2D"
+  "chysalis.config.previews.2": "flat 2D",
+  "chysalis.jade.total": "%s bits, %s materials",
+  "chysalis.jade.line": "%s x %s",
+  "chysalis.jade.more": "... %s more (hold the details key)",
+  "chysalis.jade.shaped": "%s of %s",
+  "config.jade.plugin_chysalis.bits": "Chysalis bits"
 }

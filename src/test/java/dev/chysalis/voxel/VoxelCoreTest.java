@@ -228,7 +228,7 @@ class VoxelCoreTest {
 
     @Test
     void shapesVoxelise() {
-        assertEquals(29, ShapeExpr.SHAPES.size());
+        assertEquals(41, ShapeExpr.SHAPES.size());
         byte[] slope = ShapeExpr.voxelise(ShapeExpr.SHAPES.get("slope"));
         int n = 0;
         for (byte b : slope) n += b;
