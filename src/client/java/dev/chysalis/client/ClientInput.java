@@ -72,17 +72,27 @@ public final class ClientInput {
 
     private ClientInput() {}
 
-    /** Lie down / stand up (key toggles, jump stands up). */
+    private static volatile boolean lieRequested;
+    private static int lieCheck;
+
+    /** Lie down / stand up (key or /chysalis lie toggles, jump stands up). */
     private static void lieTick(net.minecraft.client.Minecraft mc) {
         var p = mc.player;
         if (p == null) return;
         boolean lying = dev.chysalis.logic.LyingDown.isLying(p);
-        boolean toggle = false;
+        boolean toggle = lieRequested;
+        lieRequested = false;
         while (lieKey.consumeClick()) toggle = !toggle;
+        if (lying && lieCheck > 0 && --lieCheck == 0 && p.getPose() != net.minecraft.world.entity.Pose.SWIMMING
+                && dev.chysalis.logic.LyingDown.applies(p)) {
+            Chysalis.LOG.warn("Chysalis: lying down was requested but the pose is {} (pose hook not applied?)", p.getPose());
+        }
         if (lying && (mc.options.keyJump.isDown() || p.getAbilities().flying || p.isPassenger() || p.isSleeping())) toggle = true;
         if (!toggle) return;
         lying = !lying;
+        lieCheck = lying ? 10 : 0;
         dev.chysalis.logic.LyingDown.set(p, lying);
+        if (lying) p.setPose(net.minecraft.world.entity.Pose.SWIMMING);
         ClientPlayNetworking.send(new dev.chysalis.net.LiePayload(lying));
         ClientCompat.overlay(Component.translatable(lying ? "chysalis.msg.lie_down" : "chysalis.msg.stand_up"));
     }
@@ -99,7 +109,9 @@ public final class ClientInput {
 
         ClientPlayNetworking.registerGlobalReceiver(BeamSyncPayload.TYPE, (payload, context) -> ClientBeams.set(payload.beams()));
         ClientPlayNetworking.registerGlobalReceiver(ClientCommandPayload.TYPE, (payload, context) -> {
-            if ("pad".equals(payload.what())) {
+            if ("lie".equals(payload.what())) {
+                lieRequested = true;
+            } else if ("pad".equals(payload.what())) {
                 if (!PadScreen.openAtCrosshair()) ClientCompat.overlay(Component.translatable("chysalis.msg.pad_cmd_aim"));
             }
         });

@@ -23,6 +23,7 @@ public final class ModTab {
                 .icon(() -> new ItemStack(ModItems.CHISEL))
                 .displayItems((params, output) -> {
                     for (var tool : ModItems.tools()) output.accept(tool);
+                    output.accept(ModItems.FROSTED_GLASS);
                     // a few sample bit stacks so creative players can try placing right away
                     for (var block : new net.minecraft.world.level.block.Block[]{
                             Blocks.STONE, Blocks.OAK_PLANKS, Blocks.GLASS, Blocks.GRASS_BLOCK, Blocks.GOLD_BLOCK}) {

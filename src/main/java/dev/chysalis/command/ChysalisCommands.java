@@ -71,6 +71,11 @@ public final class ChysalisCommands {
                                 ServerPlayNetworking.send(ctx.getSource().getPlayerOrException(), new ClientCommandPayload("pad"));
                                 return 1;
                             }))
+                    .then(Commands.literal("lie")
+                            .executes(ctx -> {
+                                ServerPlayNetworking.send(ctx.getSource().getPlayerOrException(), new ClientCommandPayload("lie"));
+                                return 1;
+                            }))
                     .then(Commands.literal("undo")
                             .executes(ctx -> {
                                 ServerPlayer pl = ctx.getSource().getPlayerOrException();

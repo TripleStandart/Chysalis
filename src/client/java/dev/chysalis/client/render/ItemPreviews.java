@@ -53,6 +53,12 @@ public final class ItemPreviews {
             var put = mapper.getClass().getMethod("put", Object.class, Object.class);
             put.setAccessible(true);
             for (int k = 0; k < NAMES.length; k++) put.invoke(mapper, Chysalis.id(NAMES[k]), codec(k));
+            var f2 = net.minecraft.client.renderer.item.ItemModels.class.getDeclaredField("ID_MAPPER");
+            f2.setAccessible(true);
+            Object items = f2.get(null);
+            var put2 = items.getClass().getMethod("put", Object.class, Object.class);
+            put2.setAccessible(true);
+            put2.invoke(items, Chysalis.id("preview"), PreviewModel.Unbaked.CODEC);
         } catch (ReflectiveOperationException | RuntimeException e) {
             Chysalis.LOG.warn("Chysalis: item previews unavailable ({}); items use their flat icons.", e.toString());
         }
@@ -76,6 +82,49 @@ public final class ItemPreviews {
         public MapCodec<? extends SpecialModelRenderer.Unbaked<Object>> type() {
             return CODECS.computeIfAbsent(kind, ItemPreviews::codec);
         }
+    }
+
+    /**
+     * Wraps the gui preview so the gui item cache follows the setting: inventory icons are rendered once
+     * into an atlas and reused unless the model says it is animated or its identity changes.
+     */
+    public record PreviewModel(net.minecraft.client.renderer.item.ItemModel inner) implements net.minecraft.client.renderer.item.ItemModel {
+        @Override
+        public void update(net.minecraft.client.renderer.item.ItemStackRenderState state, ItemStack stack,
+                           net.minecraft.client.renderer.item.ItemModelResolver resolver, net.minecraft.world.item.ItemDisplayContext ctx,
+                           net.minecraft.client.multiplayer.@Nullable ClientLevel level, net.minecraft.world.entity.@Nullable ItemOwner owner, int seed) {
+            inner.update(state, stack, resolver, ctx, level, owner, seed);
+            state.appendModelIdentityElement("chysalis_preview_" + ClientBrush.previewMode + "_" + ClientBrush.glassFrames);
+            if (ClientBrush.previewMode == 0) state.setAnimated();
+        }
+
+        public record Unbaked(net.minecraft.client.renderer.item.ItemModel.Unbaked model)
+                implements net.minecraft.client.renderer.item.ItemModel.Unbaked {
+            public static final MapCodec<Unbaked> CODEC = RecordCodecBuilder.mapCodec(i -> i.group(
+                    net.minecraft.client.renderer.item.ItemModels.CODEC.fieldOf("model").forGetter(Unbaked::model)
+            ).apply(i, Unbaked::new));
+
+            @Override
+            public MapCodec<? extends net.minecraft.client.renderer.item.ItemModel.Unbaked> type() {
+                return CODEC;
+            }
+
+            @Override
+            public net.minecraft.client.renderer.item.ItemModel bake(net.minecraft.client.renderer.item.ItemModel.BakingContext ctx,
+                                                                    org.joml.Matrix4fc transform) {
+                return new PreviewModel(model.bake(ctx, transform));
+            }
+
+            @Override
+            public void resolveDependencies(net.minecraft.client.resources.model.ResolvableModel.Resolver resolver) {
+                model.resolveDependencies(resolver);
+            }
+        }
+    }
+
+    /** Drops cached preview meshes (setting changes). */
+    public static void clearCache() {
+        CACHE.clear();
     }
 
     // ---- mesh cache ------------------------------------------------------------------------------

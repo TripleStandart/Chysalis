@@ -16,6 +16,12 @@ public final class ModBlocks {
     public static final ResourceKey<Block> CHISELED_KEY = key("chiseled");
     public static final ResourceKey<Block> SHAPED_KEY = key("shaped");
     public static final ResourceKey<Block> BEAM_KEY = key("beam");
+    public static final ResourceKey<Block> FROSTED_GLASS_KEY = key("frosted_glass");
+
+    /** Frosted Glass: frameless milky glass for chiseled window frames and patterns. */
+    public static final dev.chysalis.block.FrostedGlassBlock FROSTED_GLASS = Registry.register(BuiltInRegistries.BLOCK,
+            FROSTED_GLASS_KEY, new dev.chysalis.block.FrostedGlassBlock(BlockBehaviour.Properties
+                    .ofFullCopy(net.minecraft.world.level.block.Blocks.GLASS).setId(FROSTED_GLASS_KEY)));
 
     public static final ChiseledBlock CHISELED = Registry.register(BuiltInRegistries.BLOCK, CHISELED_KEY,
             new ChiseledBlock(BlockBehaviour.Properties.of()

@@ -65,6 +65,7 @@ public final class MaterialAppearance {
      * outline of the carved shape (FaceMesher framed mode) instead of along the old block edges.
      */
     public static boolean framed(BlockState state) {
+        if (state.getBlock() instanceof dev.chysalis.block.FrostedGlassBlock) return false;
         return state.getBlock() instanceof net.minecraft.world.level.block.TransparentBlock || state.is(GLASS_BLOCKS);
     }
 

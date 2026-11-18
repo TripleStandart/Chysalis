@@ -321,6 +321,9 @@ public final class BakedShape {
             e.nominalFace(DIRS[d]);
             // on the block boundary: lit from the block in front, like the faces of a normal block
             e.cullFace(boundary ? DIRS[d] : null);
+            // carved (inset) faces: vanilla-style AO would sample the solid blocks beside this one and turn
+            // recesses almost black; flat light from the block's own position looks like the surroundings
+            e.ambientOcclusion(boundary ? net.fabricmc.fabric.api.util.TriState.DEFAULT : net.fabricmc.fabric.api.util.TriState.FALSE);
             e.tintIndex(-1);
             if (layer[q] != null) e.chunkLayer(layer[q]);
             e.emit();

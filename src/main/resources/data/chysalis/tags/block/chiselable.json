@@ -3,6 +3,7 @@
   "values": [
     "minecraft:pumpkin",
     "minecraft:redstone_ore",
-    "minecraft:deepslate_redstone_ore"
+    "minecraft:deepslate_redstone_ore",
+    "chysalis:frosted_glass"
   ]
 }

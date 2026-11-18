@@ -51,6 +51,10 @@ public final class ModItems {
     public static final CrowbarItem CROWBAR = register("crowbar", CrowbarItem::new,
             new Item.Properties().durability(ChysalisConfig.crowbarUses));
 
+    public static final net.minecraft.world.item.BlockItem FROSTED_GLASS = register("frosted_glass",
+            p -> new net.minecraft.world.item.BlockItem(ModBlocks.FROSTED_GLASS, p),
+            new Item.Properties().useBlockDescriptionPrefix());
+
     private ModItems() {}
 
     private static <T extends Item> T register(String name, Function<Item.Properties, T> factory, Item.Properties props) {

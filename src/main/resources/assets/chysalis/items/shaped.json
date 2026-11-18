@@ -10,11 +10,14 @@
         {
           "when": "gui",
           "model": {
-            "type": "minecraft:special",
-            "base": "chysalis:item/preview_gui",
+            "type": "chysalis:preview",
             "model": {
-              "type": "chysalis:shaped",
-              "gui": true
+              "type": "minecraft:special",
+              "base": "chysalis:item/preview_gui",
+              "model": {
+                "type": "chysalis:shaped",
+                "gui": true
+              }
             }
           }
         }

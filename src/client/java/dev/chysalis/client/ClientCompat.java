@@ -128,4 +128,18 @@ public final class ClientCompat {
     public static Screen currentScreen() {
         return Minecraft.getInstance().gui.screen();
     }
+
+    /** Rebuilds all chunk meshes (like F3+A) so a render setting takes effect; name looked up by reflection. */
+    public static void reloadChunks() {
+        Object lr = Minecraft.getInstance().levelRenderer;
+        for (String name : new String[]{"allChanged", "reload", "needsUpdate"}) {
+            try {
+                var m = lr.getClass().getMethod(name);
+                m.invoke(lr);
+                return;
+            } catch (ReflectiveOperationException ignored) {
+            }
+        }
+        overlay(net.minecraft.network.chat.Component.translatable("chysalis.msg.press_f3a"));
+    }
 }
