@@ -151,6 +151,73 @@ public final class SmoothMesh {
         return out;
     }
 
+
+    // ---- convex prisms (sloped walls, 0.2.7) ------------------------------------------------------
+
+    /** Unit square [-.5,.5]^2 as a polygon (counter-clockwise in (u, v)). */
+    private static List<double[]> square() {
+        List<double[]> p = new ArrayList<>();
+        p.add(new double[]{-.5, -.5}); p.add(new double[]{.5, -.5}); p.add(new double[]{.5, .5}); p.add(new double[]{-.5, .5});
+        return p;
+    }
+
+    /** Sutherland-Hodgman: keeps the part of a convex polygon with nu*u + nv*v <= d. */
+    private static List<double[]> clip(List<double[]> poly, double nu, double nv, double d) {
+        List<double[]> out = new ArrayList<>();
+        for (int i = 0; i < poly.size(); i++) {
+            double[] p = poly.get(i), q = poly.get((i + 1) % poly.size());
+            double fp = nu * p[0] + nv * p[1] - d, fq = nu * q[0] + nv * q[1] - d;
+            if (fp <= 0) out.add(p);
+            if ((fp < 0 && fq > 0) || (fp > 0 && fq < 0)) {
+                double t = fp / (fp - fq);
+                out.add(new double[]{p[0] + t * (q[0] - p[0]), p[1] + t * (q[1] - p[1])});
+            }
+        }
+        return out;
+    }
+
+    /**
+     * Extrudes a convex polygon through the whole block. axis 0: polygon in (z, y) along x;
+     * axis 1: polygon in (x, z) along y; axis 2: polygon in (x, y) along z.
+     */
+    private static SmoothMesh prism(List<double[]> poly, int axis) {
+        SmoothMesh m = new SmoothMesh();
+        int n = poly.size();
+        if (n < 3) return m;
+        double cu = 0, cv = 0;
+        for (double[] p : poly) { cu += p[0] / n; cv += p[1] / n; }
+        java.util.function.BiFunction<double[], Double, float[]> at = (p, w) -> switch (axis) {
+            case 0 -> v(w, p[1], p[0]);
+            case 1 -> v(p[0], w, p[1]);
+            default -> v(p[0], p[1], w);
+        };
+        float[] lo = at.apply(new double[]{0, 0}, -1.0), hi = at.apply(new double[]{0, 0}, 1.0);
+        float[] dn = new float[]{lo[0] == -1 ? -1 : 0, lo[1] == -1 ? -1 : 0, lo[2] == -1 ? -1 : 0};
+        float[] up = new float[]{-dn[0], -dn[1], -dn[2]};
+        for (int i = 1; i < n - 1; i++) {
+            m.add(at.apply(poly.get(0), -.5), at.apply(poly.get(i), -.5), at.apply(poly.get(i + 1), -.5), dn);
+            m.add(at.apply(poly.get(0), .5), at.apply(poly.get(i), .5), at.apply(poly.get(i + 1), .5), up);
+        }
+        for (int i = 0; i < n; i++) {
+            double[] p = poly.get(i), q = poly.get((i + 1) % n);
+            double[] mid = {(p[0] + q[0]) / 2 - cu, (p[1] + q[1]) / 2 - cv};
+            float[] hint = at.apply(mid, 0.0);
+            m.quad(at.apply(p, -.5), at.apply(q, -.5), at.apply(q, .5), at.apply(p, .5), hint);
+        }
+        return m;
+    }
+
+    /** Band |v - (k*u + o)| < h (block units) clipped to the square, polygon in (u, v). */
+    private static List<double[]> band(double k, double o, double h) {
+        List<double[]> p = square();
+        p = clip(p, -k, 1, o + h);   // v - k u <= o + h
+        p = clip(p, k, -1, h - o);   // -(v - k u) <= h - o
+        return p;
+    }
+
+    /** Voxel units -> block-centred units (voxel coordinate c -> (c + .5) / 16 - .5). */
+    private static double vu(double voxels) { return voxels / 16.0; }
+
     private static double T(double z) { return z + .5; }
 
     private static final double[] EDGE = {-.5, .5}, MID = {-.5, 0, .5};
@@ -179,6 +246,44 @@ public final class SmoothMesh {
         FACTORIES.put("cone", () -> cone(20));
         FACTORIES.put("sphere", () -> sphere(.47, 0, 10, 20, false));
         FACTORIES.put("dome", () -> sphere(.5, -.5, 12, 20, true));
+        // sloped walls: (u, v) = (z, y) along x unless noted. Voxel exprs: b - c etc. are offsets in voxels.
+        FACTORIES.put("slant_thin", () -> prism(band(1, 0, vu(4)), 0));
+        FACTORIES.put("slant_thick", () -> prism(band(1, 0, vu(7)), 0));
+        // b = c/2 + 4 (voxels) -> y = z/2 + (4 - 7.5 + 3.75)/16
+        FACTORIES.put("slant_gentle", () -> prism(band(.5, vu(4 - 7.5 + 3.75), vu(4)), 0));
+        // b = 2c - 7.5 -> y = 2z + (-7.5 + 15 - 7.5)/16 = 2z
+        FACTORIES.put("slant_steep", () -> prism(band(2, 0, vu(7)), 0));
+        FACTORIES.put("slant_low", () -> prism(clip(clip(square(), -1, 1, 0), 1, -1, vu(5)), 0));
+        FACTORIES.put("slant_high", () -> prism(clip(clip(square(), 1, -1, 0), -1, 1, vu(5)), 0));
+        // plan view (u, v) = (x, z) along y
+        FACTORIES.put("diag_wall", () -> prism(band(1, 0, vu(4)), 1));
+        FACTORIES.put("diag_wall_thick", () -> prism(band(1, 0, vu(7)), 1));
+        // front view (u, v) = (x, y) along z, cut to the wall's thickness afterwards
+        FACTORIES.put("wall_thin_smooth", () -> slab(prism(square(), 2), -.25, .25));
+        FACTORIES.put("wall_slope_top", () -> slab(prism(clip(square(), -1, 1, 0), 2), -.25, .25));
+        FACTORIES.put("wall_gable_top", () -> slab(prism(clip(clip(square(), 1, 1, .5), -1, 1, .5), 2), -.25, .25));
+        // side view (u, v) = (z, y), thickness along x
+        FACTORIES.put("buttress", () -> slabX(prism(clip(square(), 1, 1, 0), 0), -.25, .25));
+    }
+
+    /** Squeezes a mesh's z range [-.5, .5] into [z0, z1] (prisms along z: a wall of that thickness). */
+    private static SmoothMesh slab(SmoothMesh in, double z0, double z1) {
+        return squeeze(in, 2, z0, z1);
+    }
+
+    private static SmoothMesh slabX(SmoothMesh in, double x0, double x1) {
+        return squeeze(in, 0, x0, x1);
+    }
+
+    private static SmoothMesh squeeze(SmoothMesh in, int ax, double a0, double a1) {
+        SmoothMesh m = new SmoothMesh();
+        for (Tri t : in.tris) {
+            float[][] p = {t.p0().clone(), t.p1().clone(), t.p2().clone()};
+            for (float[] q : p) q[ax] = (float) (a0 + (q[ax] + .5) * (a1 - a0));
+            float[] n = t.n();
+            m.tris.add(new Tri(p[0], p[1], p[2], n));
+        }
+        return m;
     }
 
     private SmoothMesh() {}

@@ -32,7 +32,40 @@ public final class ChysalisConfig {
     /** Crowbar durability (one use per beam broken). */
     public static int crowbarUses = 300;
 
+    /** Smooth (non-chiseled) shaper shapes trade bits like chiseling (off: smooth shapes are free). */
+    public static boolean shapesUseBits = false;
+
     private ChysalisConfig() {}
+
+    /** Changes one setting from the in-game config screen and rewrites the file. */
+    public static void setShapesUseBits(boolean on) {
+        shapesUseBits = on;
+        save();
+    }
+
+    private static Properties current() {
+        Properties p = new Properties();
+        p.setProperty("drop_bits", Boolean.toString(dropBits));
+        p.setProperty("chisel_uses", Integer.toString(chiselUses));
+        p.setProperty("bag_capacity", Integer.toString(bagCapacity));
+        p.setProperty("wrench_uses", Integer.toString(wrenchUses));
+        p.setProperty("shaper_uses", Integer.toString(shaperUses));
+        p.setProperty("shaper_detail", Integer.toString(shaperDetail));
+        p.setProperty("beam_max_length", Integer.toString(beamMaxLength));
+        p.setProperty("crowbar_uses", Integer.toString(crowbarUses));
+        p.setProperty("shapes_use_bits", Boolean.toString(shapesUseBits));
+        return p;
+    }
+
+    private static void save() {
+        Path file = FabricLoader.getInstance().getConfigDir().resolve("chysalis.properties");
+        try (Writer w = Files.newBufferedWriter(file)) {
+            current().store(w, "Chysalis settings. drop_bits=false gives Vintage Story style chiseling (no bit drops, no costs)."
+                    + " shapes_use_bits=true makes smooth shaper shapes give/take bits.");
+        } catch (IOException e) {
+            Chysalis.LOG.warn("Could not write {}: {}", file, e.toString());
+        }
+    }
 
     public static void load() {
         Path file = FabricLoader.getInstance().getConfigDir().resolve("chysalis.properties");
@@ -54,19 +87,8 @@ public final class ChysalisConfig {
         beamMaxLength = intProp(p, "beam_max_length", beamMaxLength, 1, 32);
         crowbarUses = intProp(p, "crowbar_uses", crowbarUses, 1, 100_000);
 
-        p.setProperty("drop_bits", Boolean.toString(dropBits));
-        p.setProperty("chisel_uses", Integer.toString(chiselUses));
-        p.setProperty("bag_capacity", Integer.toString(bagCapacity));
-        p.setProperty("wrench_uses", Integer.toString(wrenchUses));
-        p.setProperty("shaper_uses", Integer.toString(shaperUses));
-        p.setProperty("shaper_detail", Integer.toString(shaperDetail));
-        p.setProperty("beam_max_length", Integer.toString(beamMaxLength));
-        p.setProperty("crowbar_uses", Integer.toString(crowbarUses));
-        try (Writer w = Files.newBufferedWriter(file)) {
-            p.store(w, "Chysalis settings. drop_bits=false gives Vintage Story style chiseling (no bit drops, no costs).");
-        } catch (IOException e) {
-            Chysalis.LOG.warn("Could not write {}: {}", file, e.toString());
-        }
+        shapesUseBits = Boolean.parseBoolean(p.getProperty("shapes_use_bits", Boolean.toString(shapesUseBits)));
+        save();
     }
 
     private static int intProp(Properties p, String key, int def, int min, int max) {

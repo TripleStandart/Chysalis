@@ -22,7 +22,7 @@ public class ChysalisConfigScreen extends Screen {
 
     @Override
     protected void init() {
-        int w = 220, x = width / 2 - w / 2, y = height / 4 + 10;
+        int w = 220, x = width / 2 - w / 2, y = Math.max(28, height / 2 - 90);
         addRenderableWidget(Button.builder(Component.translatable("chysalis.config.animations", onOff(ClientBrush.animations)), b -> {
                     ClientBrush.animations = !ClientBrush.animations;
                     changed();
@@ -41,15 +41,27 @@ public class ChysalisConfigScreen extends Screen {
                     changed();
                 }).bounds(x, y + 48, w, 20)
                 .tooltip(Tooltip.create(Component.translatable("chysalis.config.swing.tip"))).build());
+        addRenderableWidget(Button.builder(Component.translatable("chysalis.config.previews",
+                        Component.translatable("chysalis.config.previews." + ClientBrush.previewMode)), b -> {
+                    ClientBrush.previewMode = (ClientBrush.previewMode + 1) % 3;
+                    changed();
+                }).bounds(x, y + 72, w, 20)
+                .tooltip(Tooltip.create(Component.translatable("chysalis.config.previews.tip"))).build());
+        addRenderableWidget(Button.builder(Component.translatable("chysalis.config.shapes_bits",
+                        onOff(dev.chysalis.config.ChysalisConfig.shapesUseBits)), b -> {
+                    dev.chysalis.config.ChysalisConfig.setShapesUseBits(!dev.chysalis.config.ChysalisConfig.shapesUseBits);
+                    rebuildWidgets();
+                }).bounds(x, y + 96, w, 20)
+                .tooltip(Tooltip.create(Component.translatable("chysalis.config.shapes_bits.tip"))).build());
         Button forget = Button.builder(Component.translatable("chysalis.config.forget", ChiselGate.choiceCount()), b -> {
                     ChiselGate.forgetChoices();
                     rebuildWidgets();
-                }).bounds(x, y + 72, w, 20)
+                }).bounds(x, y + 120, w, 20)
                 .tooltip(Tooltip.create(Component.translatable("chysalis.config.forget.tip"))).build();
         forget.active = ChiselGate.choiceCount() > 0;
         addRenderableWidget(forget);
         addRenderableWidget(Button.builder(Component.translatable("gui.done"), b -> onClose())
-                .bounds(x, y + 104, w, 20).build());
+                .bounds(x, y + 152, w, 20).build());
     }
 
     private void changed() {
@@ -60,7 +72,7 @@ public class ChysalisConfigScreen extends Screen {
     @Override
     public void extractRenderState(GuiGraphicsExtractor g, int mouseX, int mouseY, float delta) {
         super.extractRenderState(g, mouseX, mouseY, delta);
-        UiDraw.centered(g, font, getTitle().getString(), width / 2, height / 4 - 12, 0xFFFFFFFF);
+        UiDraw.centered(g, font, getTitle().getString(), width / 2, Math.max(28, height / 2 - 90) - 16, 0xFFFFFFFF);
     }
 
     @Override

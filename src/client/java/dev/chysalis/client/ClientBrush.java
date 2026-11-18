@@ -26,6 +26,10 @@ public final class ClientBrush {
     public static boolean shaperSmooth = true;
     public static String shaperSmoothSel = "slope";
     public static String shaperSteppedSel = "slope";
+    /** Collapsed shape groups in the shaper menu. */
+    public static final java.util.Set<String> shaperCollapsed = new java.util.HashSet<>();
+    /** Chiseled item previews: 0 = slowly rotating 3D, 1 = still 3D, 2 = flat 2D (front view). */
+    public static int previewMode = 0;
     /** Chisel Pad slice grid shown. */
     public static boolean padGrid = true;
     /** Side panels (pad, blueprint) docked right. */
@@ -58,6 +62,9 @@ public final class ClientBrush {
             shaperSmoothSel = validShape(p.getProperty("shaper_smooth_sel", "slope"), true);
             shaperSteppedSel = validShape(p.getProperty("shaper_stepped_sel", "slope"), false);
             padGrid = Boolean.parseBoolean(p.getProperty("pad_grid", "true"));
+            shaperCollapsed.clear();
+            for (String g : p.getProperty("shaper_collapsed", "").split(",")) if (!g.isBlank()) shaperCollapsed.add(g.trim());
+            previewMode = Math.floorMod(Integer.parseInt(p.getProperty("preview_mode", "0")), 3);
             panelRight = Boolean.parseBoolean(p.getProperty("panel_right", "true"));
             animations = Boolean.parseBoolean(p.getProperty("animations", "true"));
             armSwing = Math.floorMod(Integer.parseInt(p.getProperty("arm_swing", "0")), 3);
@@ -80,6 +87,8 @@ public final class ClientBrush {
         p.setProperty("shaper_smooth_sel", shaperSmoothSel);
         p.setProperty("shaper_stepped_sel", shaperSteppedSel);
         p.setProperty("pad_grid", Boolean.toString(padGrid));
+        p.setProperty("shaper_collapsed", String.join(",", shaperCollapsed));
+        p.setProperty("preview_mode", Integer.toString(previewMode));
         p.setProperty("panel_right", Boolean.toString(panelRight));
         p.setProperty("animations", Boolean.toString(animations));
         p.setProperty("arm_swing", Integer.toString(armSwing));

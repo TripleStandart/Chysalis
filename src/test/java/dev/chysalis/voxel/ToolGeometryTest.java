@@ -64,6 +64,22 @@ class ToolGeometryTest {
     }
 
     @Test
+    void slopedWallMeshesAreClosedAndMatchVoxelVolume() {
+        String[] ids = {"slant_thin", "slant_thick", "slant_gentle", "slant_steep", "slant_low", "slant_high",
+                "diag_wall", "diag_wall_thick", "wall_slope_top", "wall_gable_top", "wall_thin_smooth", "buttress"};
+        for (String id : ids) {
+            double vol = 0;
+            for (SmoothMesh.Tri t : SmoothMesh.get(id).oriented(0, false)) {
+                float[] a = t.p0(), b = t.p1(), c = t.p2();
+                vol += (a[0] * (b[1] * c[2] - b[2] * c[1]) - a[1] * (b[0] * c[2] - b[2] * c[0]) + a[2] * (b[0] * c[1] - b[1] * c[0])) / 6.0;
+            }
+            int n = 0;
+            for (byte v : ShapeExpr.oriented(ShapeExpr.get(id), 0, false, 1)) n += v;
+            assertEquals(n / 4096.0, vol, 0.06, id + " mesh volume vs voxels");
+        }
+    }
+
+    @Test
     void smoothSlopeHighSideMatchesVoxels() {
         // the top edge (y = 1) of the oriented slope must be on the same side as the voxel slope
         for (int t = 0; t < 4; t++) {

@@ -160,60 +160,51 @@ public final class ToolOps {
             if (restoreFull(player, level, pos, state)) wear(player, stack, p.hand());
             return;
         }
-        if (ChiselRules.isChiseled(state)) {
-            flash(player, Component.translatable("chysalis.msg.cant_shape", Component.translatable("chysalis.why.chiseled")));
+        ShapeTrade.Source src = ShapeTrade.source(level, pos, state);
+        if (src == null) {
+            Component why = ChiselRules.whyNot(level, pos, state, true);
+            flash(player, why != null ? Component.translatable("chysalis.msg.cant_shape", why)
+                    : Component.translatable("chysalis.msg.shaper_full_only"));
             return;
         }
-        Component why = ChiselRules.whyNot(level, pos, state, true);
-        if (why != null) {
-            flash(player, Component.translatable("chysalis.msg.cant_shape", why));
-            return;
-        }
-        if (!ChiselRules.isFull(level, pos, state)) {
-            flash(player, Component.translatable("chysalis.msg.shaper_full_only"));
-            return;
-        }
+        BlockState mat = src.main();
         int turn = ShapeExpr.turnFromYaw(player.getYRot());
         boolean flip = p.face() == Direction.DOWN;
-        int removed;
-        if (smoothPage && shape.smooth()) {
-            removed = Voxels.SIZE - shapeVoxels(shape.id());
+        boolean smooth = smoothPage && shape.smooth();
+        int target = ShapeTrade.targetCount(shape.id(), smooth, turn, flip);
+        int delta = ShapeTrade.mainDelta(src, target);
+        if (delta > 0) {
+            Component need = missingBits(player, Map.of(mat, delta));
+            if (need != null) {
+                flash(player, need);
+                return;
+            }
+        }
+        if (smooth) {
             level.setBlock(pos, ModBlocks.SHAPED.defaultBlockState(), Block.UPDATE_ALL);
             if (level.getBlockEntity(pos) instanceof ShapedBlockEntity be) {
-                be.setData(new ShapedBlockEntity.Data(state, shape.id(), turn, flip));
+                be.setData(new ShapedBlockEntity.Data(mat, shape.id(), turn, flip));
             }
         } else {
             byte[] mask = ShapeExpr.oriented(shape, turn, flip, ChysalisConfig.shaperDetail);
-            VoxelGrid<BlockState> grid = VoxelGrid.filled(state);
-            removed = 0;
-            for (int i = 0; i < Voxels.SIZE; i++) {
-                if (mask[i] == 0) {
-                    grid.set(i, 0);
-                    removed++;
-                }
-            }
+            VoxelGrid<BlockState> grid = VoxelGrid.filled(mat);
+            for (int i = 0; i < Voxels.SIZE; i++) if (mask[i] == 0) grid.set(i, 0);
             ChiselOps.write(level, pos, grid);
         }
-        // the cut-away part goes to the player as bits, like carving with the chisel
-        if (removed > 0 && BitInventory.pays(player)) BitInventory.give(player, Map.of(state, removed));
-        ChiselOps.sound(level, pos, state, false);
+        // bits: pay the missing part, or hand out what was cut away (plus any other materials of a mixed block)
+        if (BitInventory.pays(player)) {
+            if (delta > 0) pay(player, Map.of(mat, delta));
+            Map<BlockState, Integer> back = new LinkedHashMap<>(ShapeTrade.others(src));
+            if (delta < 0) back.merge(mat, -delta, Integer::sum);
+            if (!back.isEmpty()) BitInventory.give(player, back);
+        }
+        ChiselOps.sound(level, pos, mat, delta > 0);
         wear(player, stack, p.hand());
     }
 
-    private static final Map<String, Integer> SHAPE_VOXELS = new java.util.concurrent.ConcurrentHashMap<>();
-
-    /**
-     * Bits a smooth shape is worth: the voxel count of its finest stepped form. The same number is
-     * handed out when shaping and charged when restoring, whatever the orientation, so bits are conserved.
-     */
+    /** Bits a smooth shape is worth when shapes use bits; see {@link ShapeTrade}. */
     static int shapeVoxels(String id) {
-        return SHAPE_VOXELS.computeIfAbsent(id, k -> {
-            ShapeExpr.Shape s = ShapeExpr.get(k);
-            if (s == null) return Voxels.SIZE;
-            int n = 0;
-            for (byte b : ShapeExpr.oriented(s, 0, false, 1)) n += b;
-            return n;
-        });
+        return ShapeTrade.shapeVoxels(id);
     }
 
     /** "Full block (restore)": shaped or chiseled -> full block; the missing part is paid in bits. */
@@ -221,7 +212,7 @@ public final class ToolOps {
         if (ChiselRules.isShaped(state) && level.getBlockEntity(pos) instanceof ShapedBlockEntity be) {
             BlockState mat = be.data().material();
             // filling the cut-away part back in costs the bits that shaping handed out
-            Map<BlockState, Integer> cost = Map.of(mat, Voxels.SIZE - shapeVoxels(be.data().shape()));
+            Map<BlockState, Integer> cost = Map.of(mat, Voxels.SIZE - ShapeTrade.smoothValue(be.data().shape()));
             Component need = missingBits(player, cost);
             if (need != null) {
                 flash(player, need);

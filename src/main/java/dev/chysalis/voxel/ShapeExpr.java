@@ -61,13 +61,46 @@ public final class ShapeExpr {
         add("curve_convex", "Curve (round)", true, (a, b, c) -> sq(15.5 - c) + sq(b + 0.5) <= 256);
         add("curve_concave", "Curve (cove)", true, (a, b, c) -> sq(c + 0.5) + sq(b - 15.5) >= 225);
         add("wall_thin", "Thin wall", false, (a, b, c) -> 6 <= c && c <= 9);
+        // sloped walls: carved from both sides (a tilted plate / band) - spec addendum 0.2.7
+        add("slant_thin", "Sloped wall 45 (thin)", true, (a, b, c) -> Math.abs(b - c) < 4);
+        add("slant_thick", "Sloped wall 45 (thick)", true, (a, b, c) -> Math.abs(b - c) < 7);
+        add("slant_gentle", "Sloped wall 1:2", true, (a, b, c) -> Math.abs(b - (c * 0.5 + 4)) < 4);
+        add("slant_steep", "Sloped wall 2:1", true, (a, b, c) -> Math.abs(b - (2 * c - 7.5)) < 7);
+        add("slant_low", "Sloped plate (low)", true, (a, b, c) -> b <= c && b > c - 5);
+        add("slant_high", "Sloped plate (high)", true, (a, b, c) -> b >= c && b < c + 5);
+        add("diag_wall", "Diagonal wall", true, (a, b, c) -> Math.abs(a - c) < 4);
+        add("diag_wall_thick", "Diagonal wall (thick)", true, (a, b, c) -> Math.abs(a - c) < 7);
+        add("wall_slope_top", "Wall, sloped top", true, (a, b, c) -> 4 <= c && c <= 11 && b <= a);
+        add("wall_gable_top", "Wall, gable top", true, (a, b, c) -> 4 <= c && c <= 11 && b < 16 - Math.abs(2 * a - 15) * 0.5);
+        add("wall_thin_smooth", "Wall (half)", true, (a, b, c) -> 4 <= c && c <= 11);
+        add("buttress", "Buttress", true, (a, b, c) -> 4 <= a && a <= 11 && b <= 15 - c);
+    }
+
+    /** Shape groups for the menu (collapsible); a shape shows in a page only if it has that form. */
+    public static final Map<String, List<String>> GROUPS = new LinkedHashMap<>();
+
+    static {
+        GROUPS.put("basic", List.of("full"));
+        GROUPS.put("slopes", List.of("slope", "gentle_low", "gentle_high", "shallow_1", "shallow_2", "shallow_3",
+                "shallow_4", "steep_low", "steep_high"));
+        GROUPS.put("sloped_walls", List.of("slant_thin", "slant_thick", "slant_gentle", "slant_steep", "slant_low",
+                "slant_high", "diag_wall", "diag_wall_thick", "buttress"));
+        GROUPS.put("corners", List.of("corner_out", "corner_in"));
+        GROUPS.put("roofs", List.of("gable", "gable_steep", "pyramid", "pyramid_tall"));
+        GROUPS.put("curves", List.of("curve_convex", "curve_concave", "arch"));
+        GROUPS.put("round", List.of("pillar_round", "cone", "sphere", "dome"));
+        GROUPS.put("stairs", List.of("stairs_2", "stairs_4", "stairs_8"));
+        GROUPS.put("walls", List.of("wall_thin", "wall_thin_smooth", "wall_slope_top", "wall_gable_top",
+                "pillar_square", "pillar_thin"));
     }
 
     /** Smooth page: Full block first, then the smooth shapes in the spec's order. */
     public static final List<String> SMOOTH_PAGE = List.of("full", "slope", "gentle_low", "gentle_high",
             "shallow_1", "shallow_2", "shallow_3", "shallow_4", "steep_low", "steep_high", "corner_out", "corner_in",
             "gable", "gable_steep", "pyramid", "pyramid_tall", "curve_convex", "curve_concave", "pillar_round",
-            "cone", "sphere", "dome");
+            "cone", "sphere", "dome", "slant_thin", "slant_thick", "slant_gentle", "slant_steep", "slant_low",
+            "slant_high", "diag_wall", "diag_wall_thick", "buttress", "wall_thin_smooth", "wall_slope_top",
+            "wall_gable_top");
     /** Stepped page: every shape in table order. */
     public static final List<String> STEPPED_PAGE = Collections.unmodifiableList(new ArrayList<>(SHAPES.keySet()));
 
@@ -75,6 +108,14 @@ public final class ShapeExpr {
 
     public static Shape get(String id) {
         return SHAPES.get(id);
+    }
+
+    /** Shapes of a group available on a page. */
+    public static List<String> groupOnPage(String group, boolean smooth) {
+        List<String> page = page(smooth);
+        List<String> out = new ArrayList<>();
+        for (String id : GROUPS.getOrDefault(group, List.of())) if (page.contains(id)) out.add(id);
+        return out;
     }
 
     public static List<String> page(boolean smooth) {
