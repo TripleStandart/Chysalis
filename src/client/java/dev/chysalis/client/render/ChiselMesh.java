@@ -74,13 +74,13 @@ public final class ChiselMesh {
         for (int i = 1; i <= n; i++) {
             app[i] = MaterialAppearance.get(palette.get(i - 1), level, pos);
             see[i] = app[i].seeThrough;
-            framed[i] = see[i] && MaterialAppearance.framed(palette.get(i - 1));
+            framed[i] = see[i] && MaterialAppearance.framed(palette.get(i - 1)) && dev.chysalis.client.ClientBrush.glassFrames != 2;
         }
 
         Map<RenderType, Builder> builders = new LinkedHashMap<>();
         float[][] corner = new float[4][3];
         float[][] ab = new float[4][2];
-        for (FaceMesher.Face f : FaceMesher.faces(grid.raw(), see, framed)) {
+        for (FaceMesher.Face f : FaceMesher.faces(grid.raw(), see, framed, null, dev.chysalis.client.ClientBrush.glassFrames == 3)) {
             MaterialAppearance a = app[f.material()];
             List<MaterialAppearance.Layer> layers = a.faces[f.dir()];
             if (layers.isEmpty()) continue;

@@ -48,7 +48,24 @@ public final class FaceMesher {
      *                   shape instead of at the block edges. Texture coordinates {@code tu0..tv1} of the
      *                   region's edge cells are moved onto the texture's border texels (may be null).
      */
+    /**
+     * Whether a framed face continues into the neighbouring block: voxel (x, y, z) lies just outside this
+     * block (one coordinate is -1 or 16), material is our 1-based palette index, dir the face direction.
+     */
+    @FunctionalInterface
+    public interface Edge {
+        boolean continues(int x, int y, int z, int material, int dir);
+    }
+
     public static List<Face> faces(byte[] vox, boolean[] seeThrough, boolean[] framed) {
+        return faces(vox, seeThrough, framed, null, false);
+    }
+
+    /**
+     * @param edge      null: the block border is a region border (one frame per block)
+     * @param frameless true: framed materials get no frame at all (every cell uses an inner texel)
+     */
+    public static List<Face> faces(byte[] vox, boolean[] seeThrough, boolean[] framed, Edge edge, boolean frameless) {
         final int n = Voxels.N;
         List<Face> out = new ArrayList<>();
         int[] mask = new int[n * n];
@@ -83,7 +100,7 @@ public final class FaceMesher {
                 int plane = positive ? s + 1 : s;
                 boolean interior = plane != 0 && plane != n;
                 final int d = dir;
-                if (framed != null) frame(mask, n, framed, d, plane, interior, out);
+                if (framed != null) frame(mask, n, framed, d, s, plane, interior, out, edge, frameless);
                 greedy(mask, n, (u0, v0, u1, v1, m) -> out.add(new Face(d, plane, u0, v0, u1, v1, m, interior)));
             }
         }
@@ -95,15 +112,27 @@ public final class FaceMesher {
      * (column 0 / 15, row 0 / 15) and removed from the mask. Inner cells keep their position as texture
      * coordinate (always 1..14, i.e. inside the frame), so they still merge greedily.
      */
-    static void frame(int[] mask, int n, boolean[] framed, int dir, int plane, boolean interior, List<Face> out) {
+    static void frame(int[] mask, int n, boolean[] framed, int dir, int slice, int plane, boolean interior, List<Face> out,
+                      Edge edgeTest, boolean frameless) {
+        int axis = AXIS[dir], ua = PLANE[axis][0], va = PLANE[axis][1];
+        int[] c = new int[3];
         int[] edge = new int[n * n];
         for (int v = 0; v < n; v++)
             for (int u = 0; u < n; u++) {
                 int m = mask[u + n * v];
                 if (m == 0 || m >= framed.length || !framed[m]) continue;
-                boolean l = u == 0 || mask[u - 1 + n * v] != m, r = u == n - 1 || mask[u + 1 + n * v] != m;
-                boolean dn = v == 0 || mask[u + n * (v - 1)] != m, up = v == n - 1 || mask[u + n * (v + 1)] != m;
-                if (!(l || r || dn || up)) continue;
+                boolean l, r, dn, up;
+                if (frameless) {
+                    l = r = dn = up = false;
+                } else {
+                    l = u == 0 ? !cont(edgeTest, c, axis, slice, ua, -1, va, v, m, dir) : mask[u - 1 + n * v] != m;
+                    r = u == n - 1 ? !cont(edgeTest, c, axis, slice, ua, n, va, v, m, dir) : mask[u + 1 + n * v] != m;
+                    dn = v == 0 ? !cont(edgeTest, c, axis, slice, va, -1, ua, u, m, dir) : mask[u + n * (v - 1)] != m;
+                    up = v == n - 1 ? !cont(edgeTest, c, axis, slice, va, n, ua, u, m, dir) : mask[u + n * (v + 1)] != m;
+                }
+                // cells on the block border need a remap even without a frame (texels 0 / 15 are frame texels)
+                boolean border = u == 0 || u == n - 1 || v == 0 || v == n - 1;
+                if (!(l || r || dn || up || border)) continue;
                 int tu = l ? 0 : r ? n - 1 : Math.max(1, Math.min(n - 2, u));
                 int tv = dn ? 0 : up ? n - 1 : Math.max(1, Math.min(n - 2, v));
                 edge[u + n * v] = 1 + (tu | tv << 8);
@@ -116,6 +145,15 @@ public final class FaceMesher {
                 out.add(new Face(dir, plane, u, v, u + 1, v + 1, mask[u + n * v], interior, tu, tv, tu + 1, tv + 1));
                 mask[u + n * v] = 0;
             }
+    }
+
+    private static boolean cont(Edge e, int[] c, int axis, int slice, int outAxis, int outVal, int inAxis, int inVal,
+                                int m, int dir) {
+        if (e == null) return false;
+        c[axis] = slice;
+        c[outAxis] = outVal;
+        c[inAxis] = inVal;
+        return e.continues(c[0], c[1], c[2], m, dir);
     }
 
     interface RectSink { void accept(int u0, int v0, int u1, int v1, int material); }

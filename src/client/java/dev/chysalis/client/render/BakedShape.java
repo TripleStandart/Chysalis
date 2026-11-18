@@ -78,13 +78,55 @@ public final class BakedShape {
     }
 
     static BakedShape of(VoxelGrid<BlockState> grid, BlockAndTintGetter level, BlockPos pos) {
-        SoftReference<BakedShape> ref = CACHE.get(grid);
+        // connected glass frames depend on the neighbours: they become part of the cache key
+        Object[] nb = null;
+        Object key = grid;
+        if (dev.chysalis.client.ClientBrush.glassFrames == 0 && hasFramed(grid)) {
+            nb = new Object[6];
+            for (int d = 0; d < 6; d++) {
+                BlockPos np = pos.relative(DIRS[d]);
+                Object rd = level.getBlockEntityRenderData(np);
+                nb[d] = rd instanceof VoxelGrid<?> ? rd : level.getBlockState(np);
+            }
+            key = java.util.Arrays.asList(grid, nb[0], nb[1], nb[2], nb[3], nb[4], nb[5]);
+        }
+        SoftReference<BakedShape> ref = CACHE.get(key);
         BakedShape s = ref == null ? null : ref.get();
         if (s != null && s.fresh(level, pos)) return s;
-        s = buildChiseled(grid, level, pos);
+        s = buildChiseled(grid, level, pos, nb);
         if (CACHE.size() > 50_000) CACHE.clear();
-        CACHE.put(grid, new SoftReference<>(s));
+        CACHE.put(key, new SoftReference<>(s));
         return s;
+    }
+
+    private static boolean hasFramed(VoxelGrid<BlockState> grid) {
+        for (BlockState st : grid.palette()) if (MaterialAppearance.framed(st)) return true;
+        return false;
+    }
+
+    /**
+     * Frame continuation into a neighbouring block (connected mode): the neighbour holds the same material
+     * at that voxel and the voxel's front (inside the neighbour) is open. nb = neighbour render data
+     * (VoxelGrid) or block state, in FaceMesher direction order.
+     */
+    @SuppressWarnings("unchecked")
+    static FaceMesher.Edge edge(VoxelGrid<BlockState> grid, Object[] nb) {
+        if (nb == null) return null;
+        return (x, y, z, m, dir) -> {
+            int d = x < 0 ? FaceMesher.WEST : x > 15 ? FaceMesher.EAST : y < 0 ? FaceMesher.DOWN : y > 15 ? FaceMesher.UP
+                    : z < 0 ? FaceMesher.NORTH : FaceMesher.SOUTH;
+            BlockState mat = grid.palette().get(m - 1);
+            Object o = nb[d];
+            int lx = Math.floorMod(x, 16), ly = Math.floorMod(y, 16), lz = Math.floorMod(z, 16);
+            if (o instanceof VoxelGrid<?> g0) {
+                VoxelGrid<BlockState> g = (VoxelGrid<BlockState>) g0;
+                if (!mat.equals(g.material(Voxels.index(lx, ly, lz)))) return false;
+                int[] n = FaceMesher.NORMALS[dir];
+                int fx = lx + n[0], fy = ly + n[1], fz = lz + n[2];
+                return !Voxels.inside(fx, fy, fz) || g.get(Voxels.index(fx, fy, fz)) == 0;
+            }
+            return mat.equals(o);
+        };
     }
 
     static BakedShape of(ShapedBlockEntity.Data data, BlockAndTintGetter level, BlockPos pos) {
@@ -107,7 +149,7 @@ public final class BakedShape {
     // Building
     // ------------------------------------------------------------------------------------------------
 
-    private static BakedShape buildChiseled(VoxelGrid<BlockState> grid, BlockAndTintGetter level, BlockPos pos) {
+    private static BakedShape buildChiseled(VoxelGrid<BlockState> grid, BlockAndTintGetter level, BlockPos pos, Object[] nb) {
         List<BlockState> palette = grid.palette();
         int n = palette.size();
         MaterialAppearance[] app = new MaterialAppearance[n];
@@ -118,7 +160,7 @@ public final class BakedShape {
         for (int i = 0; i < n; i++) {
             app[i] = MaterialAppearance.get(palette.get(i), level, pos);
             see[i + 1] = app[i].seeThrough;
-            framed[i + 1] = see[i + 1] && MaterialAppearance.framed(palette.get(i));
+            framed[i + 1] = see[i + 1] && MaterialAppearance.framed(palette.get(i)) && dev.chysalis.client.ClientBrush.glassFrames != 2;
             track[i] = app[i];
             if (app[i].isEmpty()) {
                 // unreadable model: plain stone texture in the block's map colour instead of an invisible block
@@ -131,7 +173,7 @@ public final class BakedShape {
         Builder b = new Builder();
         float[][] corner = new float[4][3];
         float[][] ab = new float[4][2];
-        for (FaceMesher.Face f : FaceMesher.faces(grid.raw(), see, framed)) {
+        for (FaceMesher.Face f : FaceMesher.faces(grid.raw(), see, framed, edge(grid, nb), dev.chysalis.client.ClientBrush.glassFrames == 3)) {
             MaterialAppearance a = app[f.material() - 1];
             List<MaterialAppearance.Layer> layers = a.faces[f.dir()];
             if (layers.isEmpty()) continue;

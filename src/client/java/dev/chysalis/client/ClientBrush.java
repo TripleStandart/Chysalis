@@ -30,6 +30,8 @@ public final class ClientBrush {
     public static final java.util.Set<String> shaperCollapsed = new java.util.HashSet<>();
     /** Chiseled item previews: 0 = slowly rotating 3D, 1 = still 3D, 2 = flat 2D (front view). */
     public static int previewMode = 0;
+    /** Glass frames on chiseled glass: 0 = around the whole pane (across blocks), 1 = per block, 2 = block grid (vanilla), 3 = none. */
+    public static int glassFrames = 0;
     /** Chisel Pad slice grid shown. */
     public static boolean padGrid = true;
     /** Side panels (pad, blueprint) docked right. */
@@ -65,6 +67,7 @@ public final class ClientBrush {
             shaperCollapsed.clear();
             for (String g : p.getProperty("shaper_collapsed", "").split(",")) if (!g.isBlank()) shaperCollapsed.add(g.trim());
             previewMode = Math.floorMod(Integer.parseInt(p.getProperty("preview_mode", "0")), 3);
+            glassFrames = Math.floorMod(Integer.parseInt(p.getProperty("glass_frames", "0")), 4);
             panelRight = Boolean.parseBoolean(p.getProperty("panel_right", "true"));
             animations = Boolean.parseBoolean(p.getProperty("animations", "true"));
             armSwing = Math.floorMod(Integer.parseInt(p.getProperty("arm_swing", "0")), 3);
@@ -89,6 +92,7 @@ public final class ClientBrush {
         p.setProperty("pad_grid", Boolean.toString(padGrid));
         p.setProperty("shaper_collapsed", String.join(",", shaperCollapsed));
         p.setProperty("preview_mode", Integer.toString(previewMode));
+        p.setProperty("glass_frames", Integer.toString(glassFrames));
         p.setProperty("panel_right", Boolean.toString(panelRight));
         p.setProperty("animations", Boolean.toString(animations));
         p.setProperty("arm_swing", Integer.toString(armSwing));
