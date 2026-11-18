@@ -158,6 +158,10 @@ public final class ChiselOps {
         return Math.max(0, Math.min(Voxels.M, v));
     }
 
+    static int sign(Direction d) {
+        return d.getAxisDirection() == Direction.AxisDirection.POSITIVE ? 1 : -1;
+    }
+
     public static int axisOf(Direction face) {
         return switch (face.getAxis()) {
             case X -> Voxels.AXIS_X;
@@ -194,10 +198,14 @@ public final class ChiselOps {
         }
         int[] v = insideVoxel(pos, hit, face);
         int axis = axisOf(face);
-        int[] set = Brush.indices(v[0], v[1], v[2], axis, brush.size(), brush.shape());
+        int[] brushSet = Brush.indices(v[0], v[1], v[2], axis, brush.size(), brush.shape());
+        int[] set = brushSet, behind = brushSet;
         int blocks = 1;
         if (brush.extrude() > 0) {
-            set = Brush.extrude(set, axis);
+            // from the clicked voxel deeper into the block only, then right through the blocks behind
+            Direction into = face.getOpposite();
+            set = Brush.extrudeToward(brushSet, axis, sign(into));
+            behind = Brush.extrude(brushSet, axis);
             blocks = brush.extrude();
         }
 
@@ -211,7 +219,7 @@ public final class ChiselOps {
             if (grid == null) break;
             int removed = 0;
             BlockState firstMat = null;
-            for (int idx : set) {
+            for (int idx : i == 0 ? set : behind) {
                 BlockState m = grid.material(idx);
                 if (m == null) continue;
                 counts.merge(m, 1, Integer::sum);
@@ -261,6 +269,11 @@ public final class ChiselOps {
             return;
         }
         if (mat == null) return;
+        if (stack.getItem() instanceof BitBagItem && BitInventory.pays(player) && BitInventory.count(player, mat) == 0) {
+            // the selection is sticky: never silently switch material, just tell the player
+            flash(player, Component.translatable("chysalis.msg.bag_ran_out", mat.getBlock().getName()));
+            return;
+        }
         int[] v = insideVoxel(pos, hit, face);
         int tx = v[0] + face.getStepX(), ty = v[1] + face.getStepY(), tz = v[2] + face.getStepZ();
         BlockPos target = pos;
@@ -271,7 +284,12 @@ public final class ChiselOps {
             tz = Math.floorMod(tz, Voxels.N);
             if (!ServerCompat.inReach(player, target) || !level.mayInteract(player, target)) return;
         }
-        payFill(player, level, target, tx, ty, tz, axisOf(face), mat, face.getOpposite(), brush);
+        // an extruded brush grows outward from the clicked face (and on into the next blocks)
+        int placed = payFill(player, level, target, tx, ty, tz, axisOf(face), mat, face, brush);
+        if (placed > 0 && stack.getItem() instanceof BitBagItem && BitInventory.pays(player)
+                && BitInventory.count(player, mat) == 0) {
+            flash(player, Component.translatable("chysalis.msg.bag_ran_out", mat.getBlock().getName()));
+        }
     }
 
     /** Fill paid with bits (unless creative / drop_bits off). Returns voxels placed. */
@@ -298,10 +316,13 @@ public final class ChiselOps {
     static int fillBrush(ServerPlayer player, ServerLevel level, BlockPos pos, int tx, int ty, int tz, int axis,
                          BlockState mat, int limit, Direction dir, BrushSettings brush) {
         if (limit <= 0) return 0;
-        int[] set = Brush.indices(tx, ty, tz, axis, brush.size(), brush.shape());
+        int[] brushSet = Brush.indices(tx, ty, tz, axis, brush.size(), brush.shape());
+        int[] set = brushSet, behind = brushSet;
         int blocks = 1;
         if (brush.extrude() > 0) {
-            set = Brush.extrude(set, axis);
+            // from the target voxel on in the sweep direction only, then right through the next blocks
+            set = Brush.extrudeToward(brushSet, axis, sign(dir));
+            behind = Brush.extrude(brushSet, axis);
             blocks = brush.extrude();
         }
         int total = 0;
@@ -325,7 +346,7 @@ public final class ChiselOps {
                 break;
             }
             int placed = 0;
-            for (int idx : set) {
+            for (int idx : i == 0 ? set : behind) {
                 if (total + placed >= limit) break;
                 if (grid.isEmpty(idx)) {
                     grid.set(idx, mi);

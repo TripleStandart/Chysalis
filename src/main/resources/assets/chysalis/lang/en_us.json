@@ -187,7 +187,7 @@
   "chysalis.bag.store.tip": "Move all loose bits from your inventory into this bag",
   "chysalis.bag.brush": "Brush",
   "chysalis.bag.empty_hint": "Empty. Carve blocks with a bag in your inventory, or press Store all bits.",
-  "chysalis.bag.footer": "Use = place this material by right-clicking with the bag. Take = pull out a stack of bits.",
+  "chysalis.bag.footer": "Use = place this material (stays selected even when empty). Take = pull out a stack. In 'only marked' mode, toggle what gets collected.",
   "chysalis.shaper.title": "Block Shaper  -  %s",
   "chysalis.shaper.page_smooth": "Smooth (real slopes)",
   "chysalis.shaper.page_stepped": "Stepped (chiselable)",
@@ -296,5 +296,13 @@
   "chysalis.flag.model_unknown": "its model could not be checked",
   "chysalis.flag.uninspectable": "its code could not be inspected",
   "chysalis.config.forget": "Forget my block answers (%s)",
-  "chysalis.config.forget.tip": "Ask again about unusual blocks you answered 'Chisel it' or 'Never' for."
+  "chysalis.config.forget.tip": "Ask again about unusual blocks you answered 'Chisel it' or 'Never' for.",
+  "chysalis.bag.collects": "Collected: bits of this material go into this bag. Click to stop.",
+  "chysalis.bag.ignores": "Not collected. Click to collect this material.",
+  "chysalis.bag.mode_all": "Collects: everything",
+  "chysalis.bag.mode_list": "Collects: only marked",
+  "chysalis.bag.mode.tip": "Choose which bits are picked up / stored into this bag automatically.",
+  "chysalis.bag.add_looked": "Add looked-at block",
+  "chysalis.bag.add_looked.tip": "Mark the material of the block under your crosshair as collected.",
+  "chysalis.msg.bag_ran_out": "Out of %s bits in this bag"
 }

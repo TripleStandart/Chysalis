@@ -91,7 +91,7 @@ public class BitBagItem extends Item {
     private static ItemStack takeSelected(ItemStack bagStack) {
         BagContents bag = bagStack.getOrDefault(ModComponents.BAG, BagContents.EMPTY);
         BlockState mat = bag.selectedState();
-        if (mat == null && !bag.entries().isEmpty()) mat = bag.entries().get(0).state();
+        if ((mat == null || bag.count(mat) == 0) && !bag.entries().isEmpty()) mat = bag.entries().get(0).state();
         if (mat == null) return ItemStack.EMPTY;
         int n = Math.min(bag.count(mat), ModItems.BIT.getDefaultMaxStackSize());
         if (n <= 0) return ItemStack.EMPTY;

@@ -86,6 +86,42 @@ public final class Brush {
         return out.toArray();
     }
 
+    /**
+     * Sweeps the brush in one direction only: every (u, v) column runs from the brush's own voxel on to the
+     * block edge in direction {@code sign} (+1 / -1) along {@code axis}. This is the extrude of the clicked
+     * block: carving goes deeper into the block, placing goes further out, never to both sides.
+     */
+    public static int[] extrudeToward(int[] list, int axis, int sign) {
+        int[] start = new int[Voxels.N * Voxels.N];
+        java.util.Arrays.fill(start, -1);
+        for (int i : list) {
+            int x = Voxels.x(i), y = Voxels.y(i), z = Voxels.z(i);
+            int key = switch (axis) {
+                case Voxels.AXIS_X -> y + Voxels.N * z;
+                case Voxels.AXIS_Y -> x + Voxels.N * z;
+                default -> x + Voxels.N * y;
+            };
+            int t = axis == Voxels.AXIS_X ? x : axis == Voxels.AXIS_Y ? y : z;
+            // start from the voxel nearest to where the sweep comes from
+            if (start[key] < 0 || (sign > 0 ? t < start[key] : t > start[key])) start[key] = t;
+        }
+        IntList out = new IntList(list.length * 4);
+        for (int key = 0; key < start.length; key++) {
+            if (start[key] < 0) continue;
+            int u = key % Voxels.N, v = key / Voxels.N;
+            for (int t = start[key]; t >= 0 && t < Voxels.N; t += sign) {
+                int x, y, z;
+                switch (axis) {
+                    case Voxels.AXIS_X -> { x = t; y = u; z = v; }
+                    case Voxels.AXIS_Y -> { x = u; y = t; z = v; }
+                    default -> { x = u; y = v; z = t; }
+                }
+                out.add(Voxels.index(x, y, z));
+            }
+        }
+        return out.toArray();
+    }
+
     /** Sweeps every (u, v) column of the list through the whole block along {@code axis}. */
     public static int[] extrude(int[] list, int axis) {
         boolean[] seen = new boolean[Voxels.N * Voxels.N];

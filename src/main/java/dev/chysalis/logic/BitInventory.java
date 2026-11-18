@@ -36,8 +36,14 @@ public final class BitInventory {
 
     /** Puts up to n bits of mat into one bag stack (capacity permitting). Returns how many went in. */
     public static int storeInto(ItemStack bagStack, BlockState mat, int n) {
+        return storeInto(bagStack, mat, n, false);
+    }
+
+    /** As above; respectFilter: skip bags that don't collect this material (automatic pickup). */
+    public static int storeInto(ItemStack bagStack, BlockState mat, int n, boolean respectFilter) {
         if (!bagStack.is(ModItems.BIT_BAG) || n <= 0) return 0;
         BagContents bag = bagStack.getOrDefault(ModComponents.BAG, BagContents.EMPTY);
+        if (respectFilter && !bag.accepts(mat)) return 0;
         int add = Math.min(n, ChysalisConfig.bagCapacity - bag.total());
         if (add <= 0) return 0;
         bagStack.set(ModComponents.BAG, bag.withCount(mat, bag.count(mat) + add));
@@ -49,7 +55,7 @@ public final class BitInventory {
         Inventory inv = player.getInventory();
         int stored = 0;
         for (int i = 0; i < inv.getContainerSize() && stored < n; i++) {
-            stored += storeInto(inv.getItem(i), mat, n - stored);
+            stored += storeInto(inv.getItem(i), mat, n - stored, true);
         }
         return stored;
     }

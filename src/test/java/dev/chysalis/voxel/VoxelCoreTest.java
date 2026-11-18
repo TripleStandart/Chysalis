@@ -55,6 +55,17 @@ class VoxelCoreTest {
     }
 
     @Test
+    void extrudeTowardRunsOneWayOnly() {
+        int[] one = {Voxels.index(5, 5, 7)};
+        int[] neg = Brush.extrudeToward(one, Voxels.AXIS_Z, -1);
+        assertEquals(8, neg.length, "z 7..0");
+        for (int i : neg) assertTrue(Voxels.z(i) <= 7);
+        int[] pos = Brush.extrudeToward(one, Voxels.AXIS_Z, 1);
+        assertEquals(9, pos.length, "z 7..15");
+        for (int i : pos) assertTrue(Voxels.z(i) >= 7);
+    }
+
+    @Test
     void extrudeSweepsThroughBlock() {
         int[] one = {Voxels.index(2, 3, 4)};
         int[] ex = Brush.extrude(one, Voxels.AXIS_Z);

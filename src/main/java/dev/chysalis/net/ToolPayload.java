@@ -25,7 +25,8 @@ public record ToolPayload(int op, BlockPos pos, Vec3 hit, Direction face, Intera
     // Blueprint
     public static final int BP_COPY = 20, BP_PLACE = 21, BP_ROTATE = 22, BP_MIRROR = 23, BP_CLEAR = 24;
     // Bag / bits
-    public static final int BAG_USE = 30, BAG_TAKE = 31, BAG_STORE = 32, BIT_COMPACT = 33;
+    public static final int BAG_USE = 30, BAG_TAKE = 31, BAG_STORE = 32, BIT_COMPACT = 33,
+            BAG_FILTER_MODE = 34, BAG_FILTER = 35;
     // Chisel pad
     public static final int PAD_ADD = 40;
     // Beams

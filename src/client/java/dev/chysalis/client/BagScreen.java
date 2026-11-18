@@ -17,6 +17,9 @@ import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.state.BlockState;
 
+import java.util.ArrayList;
+import java.util.List;
+
 /**
  * Bit Bag screen (spec 9): materials sorted by count with Use / Take, Store all bits, Brush, Close.
  * Acts on the bag in the hand that was used to open it; refreshes when the server updates the bag.
@@ -40,6 +43,17 @@ public class BagScreen extends Screen {
         return s.getItem() instanceof BitBagItem ? s.getOrDefault(ModComponents.BAG, BagContents.EMPTY) : null;
     }
 
+    /** Rows: bag contents, plus collected-but-empty materials and the selected material even at 0. */
+    private List<BagContents.Entry> rows() {
+        List<BagContents.Entry> out = new ArrayList<>(shown.entries());
+        java.util.Set<BlockState> have = new java.util.HashSet<>();
+        for (BagContents.Entry e : out) have.add(e.state());
+        BlockState sel = shown.selectedState();
+        if (sel != null && have.add(sel)) out.add(new BagContents.Entry(sel, 0));
+        if (shown.filtered()) for (BlockState f : shown.filter()) if (have.add(f)) out.add(new BagContents.Entry(f, 0));
+        return out;
+    }
+
     @Override
     protected void init() {
         shown = bag();
@@ -47,32 +61,58 @@ public class BagScreen extends Screen {
             onClose();
             return;
         }
-        w = Math.min(width - 10, 300);
-        h = Math.min(height - 10, 40 + ROWS * ROW_H + 60);
+        w = Math.min(width - 10, 320);
+        h = Math.min(height - 10, 40 + ROWS * ROW_H + 84);
         left = (width - w) / 2;
         top = (height - h) / 2;
-        int n = shown.entries().size();
+        List<BagContents.Entry> rows = rows();
+        int n = rows.size();
         scroll = Math.max(0, Math.min(scroll, n - ROWS));
         BlockState sel = shown.selectedState();
         for (int r = 0; r < Math.min(ROWS, n - scroll); r++) {
-            BagContents.Entry e = shown.entries().get(scroll + r);
+            BagContents.Entry e = rows.get(scroll + r);
             int y = top + 24 + r * ROW_H;
             int id = Block.getId(e.state());
             boolean isSel = e.state().equals(sel);
+            if (shown.filtered()) {
+                boolean collects = shown.accepts(e.state());
+                addRenderableWidget(Button.builder(Component.literal(collects ? "\u2714" : "\u2716"),
+                                b -> send(ToolPayload.BAG_FILTER, id, collects ? 0 : 1))
+                        .bounds(left + w - 136, y, 20, 20)
+                        .tooltip(Tooltip.create(Component.translatable(collects ? "chysalis.bag.collects" : "chysalis.bag.ignores")))
+                        .build());
+            }
             Button use = Button.builder(Component.translatable(isSel ? "chysalis.bag.selected" : "chysalis.bag.use"),
                     b -> send(ToolPayload.BAG_USE, id)).bounds(left + w - 112, y, 54, 20).build();
             use.active = !isSel;
             addRenderableWidget(use);
-            addRenderableWidget(Button.builder(Component.translatable("chysalis.bag.take"),
-                    b -> send(ToolPayload.BAG_TAKE, id)).bounds(left + w - 56, y, 50, 20).build());
+            Button take = Button.builder(Component.translatable("chysalis.bag.take"),
+                    b -> send(ToolPayload.BAG_TAKE, id)).bounds(left + w - 56, y, 50, 20).build();
+            take.active = e.count() > 0;
+            addRenderableWidget(take);
         }
         if (n > ROWS) {
             addRenderableWidget(Button.builder(Component.literal("^"), b -> { scroll = Math.max(0, scroll - ROWS); rebuildWidgets(); })
-                    .bounds(left + w - 130, top + 24, 14, 20).build());
+                    .bounds(left + w - 156, top + 24, 14, 20).build());
             addRenderableWidget(Button.builder(Component.literal("v"), b -> { scroll = Math.min(n - ROWS, scroll + ROWS); rebuildWidgets(); })
-                    .bounds(left + w - 130, top + 24 + (ROWS - 1) * ROW_H, 14, 20).build());
+                    .bounds(left + w - 156, top + 24 + (ROWS - 1) * ROW_H, 14, 20).build());
         }
         int by = top + 30 + ROWS * ROW_H;
+        int hw = (w - 14) / 2;
+        addRenderableWidget(Button.builder(Component.translatable(shown.filtered() ? "chysalis.bag.mode_list" : "chysalis.bag.mode_all"),
+                        b -> send(ToolPayload.BAG_FILTER_MODE, shown.filtered() ? 0 : 1))
+                .bounds(left + 6, by, hw, 20)
+                .tooltip(Tooltip.create(Component.translatable("chysalis.bag.mode.tip"))).build());
+        Button addLooked = Button.builder(Component.translatable("chysalis.bag.add_looked"), b -> {
+                    BlockState m = lookedMaterial();
+                    if (m == null) ClientCompat.overlay(Component.translatable("chysalis.msg.beam_no_bits"));
+                    else send(ToolPayload.BAG_FILTER, Block.getId(m), 1);
+                })
+                .bounds(left + 8 + hw, by, hw, 20)
+                .tooltip(Tooltip.create(Component.translatable("chysalis.bag.add_looked.tip"))).build();
+        addLooked.active = shown.filtered();
+        addRenderableWidget(addLooked);
+        by += 24;
         int bw = (w - 16) / 3;
         addRenderableWidget(Button.builder(Component.translatable("chysalis.bag.store"), b -> send(ToolPayload.BAG_STORE))
                 .bounds(left + 6, by, bw, 20)
@@ -81,6 +121,15 @@ public class BagScreen extends Screen {
                 .bounds(left + 8 + bw, by, bw, 20).build());
         addRenderableWidget(Button.builder(Component.translatable("chysalis.brush.close"), b -> onClose())
                 .bounds(left + 10 + 2 * bw, by, bw, 20).build());
+    }
+
+    /** Material of the block under the crosshair (a chiseled block's main material). */
+    private static BlockState lookedMaterial() {
+        var mc = Minecraft.getInstance();
+        var hit = ClientAim.blockHit();
+        if (hit == null || mc.level == null) return null;
+        var g = ClientAim.grid(mc.level, hit.getBlockPos());
+        return g == null ? null : g.dominantMaterial();
     }
 
     private void send(int op, int... args) {
@@ -104,7 +153,8 @@ public class BagScreen extends Screen {
         super.extractRenderState(g, mouseX, mouseY, delta);
         UiDraw.text(g, font, Component.translatable("chysalis.bag.title", shown.total(), ChysalisConfig.bagCapacity).getString(),
                 left + 6, top + 7, 0xFFFFC830);
-        int n = shown.entries().size();
+        List<BagContents.Entry> rows = rows();
+        int n = rows.size();
         if (n == 0) {
             int y = top + 30;
             for (String line : UiDraw.wrap(font, Component.translatable("chysalis.bag.empty_hint").getString(), w - 20)) {
@@ -114,18 +164,18 @@ public class BagScreen extends Screen {
         }
         BlockState sel = shown.selectedState();
         for (int r = 0; r < Math.min(ROWS, n - scroll); r++) {
-            BagContents.Entry e = shown.entries().get(scroll + r);
+            BagContents.Entry e = rows.get(scroll + r);
             int y = top + 24 + r * ROW_H;
             int color = 0xFF000000 | e.state().getMapColor(Minecraft.getInstance().level, net.minecraft.core.BlockPos.ZERO).col;
             UiDraw.fill(g, left + 8, y + 3, left + 22, y + 17, color);
             UiDraw.frame(g, left + 8, y + 3, 14, 14, 0xFF000000);
-            String label = e.state().getBlock().getName().getString() + " x " + e.count()
-                    + (e.state().equals(sel) ? "   [" + Component.translatable("chysalis.bag.selected").getString() + "]" : "");
-            int maxW = w - 160;
+            String label = e.state().getBlock().getName().getString() + " x " + e.count();
+            int maxW = w - (shown.filtered() ? 186 : 162);
             while (font.width(label) > maxW && label.length() > 4) label = label.substring(0, label.length() - 2);
-            UiDraw.text(g, font, label, left + 26, y + 6, e.state().equals(sel) ? 0xFFFFE070 : 0xFFFFFFFF);
+            int col = e.state().equals(sel) ? (e.count() == 0 ? 0xFFFF8060 : 0xFFFFE070) : e.count() == 0 ? 0xFF909090 : 0xFFFFFFFF;
+            UiDraw.text(g, font, label, left + 26, y + 6, col);
         }
-        int fy = top + 54 + ROWS * ROW_H;
+        int fy = top + 78 + ROWS * ROW_H;
         for (String line : UiDraw.wrap(font, Component.translatable("chysalis.bag.footer").getString(), w - 12)) {
             if (fy > top + h - 9) break;
             UiDraw.text(g, font, line, left + 6, fy, 0xFF999999);

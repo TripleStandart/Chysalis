@@ -76,7 +76,8 @@ public final class ToolOps {
             case ToolPayload.BP_ROTATE, ToolPayload.BP_MIRROR, ToolPayload.BP_CLEAR -> {
                 if (stack.getItem() instanceof BlueprintItem) blueprintEdit(player, p, stack);
             }
-            case ToolPayload.BAG_USE, ToolPayload.BAG_TAKE, ToolPayload.BAG_STORE -> {
+            case ToolPayload.BAG_USE, ToolPayload.BAG_TAKE, ToolPayload.BAG_STORE, ToolPayload.BAG_FILTER_MODE,
+                 ToolPayload.BAG_FILTER -> {
                 if (stack.getItem() instanceof BitBagItem) bag(player, p, stack);
             }
             case ToolPayload.BIT_COMPACT -> {
@@ -444,7 +445,7 @@ public final class ToolOps {
                     ItemStack s = inv.getItem(i);
                     if (!s.is(ModItems.BIT)) continue;
                     BlockState m = s.get(ModComponents.BIT_MATERIAL);
-                    if (m == null) continue;
+                    if (m == null || !b.accepts(m)) continue;
                     int room = ChysalisConfig.bagCapacity - b.total();
                     int n = Math.min(room, s.getCount());
                     if (n <= 0) break;
@@ -458,6 +459,11 @@ public final class ToolOps {
                 }
                 bagStack.set(ModComponents.BAG, b);
                 inv.setChanged();
+            }
+            case ToolPayload.BAG_FILTER_MODE -> bagStack.set(ModComponents.BAG, bag.withFiltered(p.arg(0, 0) != 0));
+            case ToolPayload.BAG_FILTER -> {
+                BlockState s = Block.stateById(p.arg(0, 0));
+                if (!s.isAir()) bagStack.set(ModComponents.BAG, bag.withFilter(s, p.arg(1, 1) != 0));
             }
             default -> { }
         }
