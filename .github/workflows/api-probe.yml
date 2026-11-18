@@ -6,6 +6,7 @@ on:
   push:
     paths:
       - .github/probe-classes.txt
+      - .github/probe.sh
   workflow_dispatch:
 
 jobs:
@@ -45,3 +46,9 @@ jobs:
             echo "=================== $cls"
             javap -p -cp "$cp" "$cls" 2>&1 | head -150
           done < .github/probe-classes.txt
+      - name: probe.sh
+        if: hashFiles('.github/probe.sh') != ''
+        run: |
+          jars=$(find ~/.gradle /home/runner/work -name '*.jar' 2>/dev/null | grep -Ei 'minecraft|fabric' | sort -u)
+          export CP=$(echo "$jars" | tr '\n' ':')
+          bash .github/probe.sh
