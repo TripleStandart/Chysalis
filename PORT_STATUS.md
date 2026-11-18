@@ -1,4 +1,4 @@
-# Chysalis port status (v0.2.3)
+# Chysalis port status (v0.2.7)
 
 Written 2026-11-14 against Minecraft 26.3, Fabric Loader 0.20.1, Fabric API 0.163.0+26.3, Loom 1.17, Gradle 9.6.0, Java 25.
 Spec: `FEATURE_SPEC.md` (the complete description of the Luanti mod).
@@ -20,6 +20,27 @@ Spec: `FEATURE_SPEC.md` (the complete description of the Luanti mod).
 5. `AttachmentRegistry.create(id, builder -> builder.persistent(codec).initializer(...))`, `ServerLevel#getAttached/setAttached` - `BeamRegistry`
 6. `PayloadTypeRegistry.clientboundPlay()`
 7. `BlockAndTintGetter#getBrightness(LightLayer, BlockPos)` (beam light) - `ClientBeams.light`
+
+## 0.2.7: extrusion, item previews, shaper groups, bag filters, Jade
+
+- **Extrusion** runs one way only: carving goes from the clicked face *into* the block (and on through the
+  blocks behind), placing/filling grows *outward* from the clicked face. No more cross shapes (`Brush.extrudeToward`, unit-tested).
+- **Item previews** (special item model renderers, `ItemPreviews`): bits show a small cube of their block;
+  picked-up chiseled and shaped blocks show their real geometry; a bit bag with a chosen material shows
+  that bit in the corner of its icon. Mod Menu: *Chiseled item previews* = rotating 3D / still 3D / flat 2D.
+- **Shaper**: 12 new shapes, mostly *sloped walls* carved from both sides (45, 1:2, 2:1 slanted walls, sloped
+  plates, diagonal walls, half wall, wall with sloped / gable top, buttress), smooth and stepped. Shapes are
+  in collapsible groups (Slopes, Sloped walls, Corners, Roofs, Curves, Round, Stairs, Walls & pillars),
+  the list scrolls, and hovering a shape shows its bits and the cost / refund for the looked-at block.
+  Shaped and chiseled blocks convert directly to another shape (no full block needed).
+- **Bits for shapes** (`ChysalisConfig.shapesUseBits`, Mod Menu toggle, default off): smooth shapes hold a set
+  number of bits and shaping gives / takes the difference (refused when bits are missing). Stepped (chiseled)
+  shapes always trade bits (when bit drops are on). Off: smooth shapes are worth a whole block, so they are free
+  from full / shaped blocks and only a chiseled source pays its missing bits (no duplication either way).
+- **Bit bags**: "Collects: everything / only marked" with per-material collect toggles and "add looked-at block";
+  the selected material is sticky (stays selected at 0 bits, never switches by itself); running out shows a notice.
+- **Jade** (optional): looking at a chiseled block lists bits per material (mixed blocks too); shaped blocks
+  show shape and material. The same per-material list is in the chiseled item tooltip.
 
 ## 0.2.3: which blocks are chiselable, and safeguards
 
