@@ -1,4 +1,4 @@
-# Chysalis port status (v0.2.8)
+# Chysalis port status (v0.2.9)
 
 Written 2026-11-14 against Minecraft 26.3, Fabric Loader 0.20.1, Fabric API 0.163.0+26.3, Loom 1.17, Gradle 9.6.0, Java 25.
 Spec: `FEATURE_SPEC.md` (the complete description of the Luanti mod).
@@ -20,6 +20,19 @@ Spec: `FEATURE_SPEC.md` (the complete description of the Luanti mod).
 5. `AttachmentRegistry.create(id, builder -> builder.persistent(codec).initializer(...))`, `ServerLevel#getAttached/setAttached` - `BeamRegistry`
 6. `PayloadTypeRegistry.clientboundPlay()`
 7. `BlockAndTintGetter#getBrightness(LightLayer, BlockPos)` (beam light) - `ClientBeams.light`
+
+## 0.2.9: connected glass, frosted glass, lighting, preview settings, lying down fix
+
+- **Glass frames** (Mod Menu, client): *around the whole pane* (default; frames join across neighbouring chiseled
+  glass, `FaceMesher.Edge` + neighbours in the BakedShape cache key), *per block* (0.2.8), *block grid* (vanilla), *none*.
+- **Frosted Glass** block (glass + sand shapeless; Create sandpaper polishing when Create is installed): frameless,
+  milky, chiselable - for hand-made frames and patterns in clear glass.
+- **Lighting**: carved (inset) faces no longer use ambient occlusion (`QuadEmitter#ambientOcclusion(FALSE)`), which
+  sampled the solid blocks beside the chiseled block and made recesses nearly black.
+- **Preview settings** now apply: gui icons are cached in an atlas by model identity; a `chysalis:preview` item model
+  adds the mode to the identity and marks rotating icons as animated.
+- **Lying down**: extra pose backstop at the end of `Player#updatePlayerPose`, a log warning if the pose does not
+  change, and `/chysalis lie` as an alternative to the key.
 
 ## 0.2.8: glass frames, lying down
 
