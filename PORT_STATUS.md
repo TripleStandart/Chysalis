@@ -1,4 +1,4 @@
-# Chysalis port status (v0.2.7)
+# Chysalis port status (v0.2.8)
 
 Written 2026-11-14 against Minecraft 26.3, Fabric Loader 0.20.1, Fabric API 0.163.0+26.3, Loom 1.17, Gradle 9.6.0, Java 25.
 Spec: `FEATURE_SPEC.md` (the complete description of the Luanti mod).
@@ -20,6 +20,15 @@ Spec: `FEATURE_SPEC.md` (the complete description of the Luanti mod).
 5. `AttachmentRegistry.create(id, builder -> builder.persistent(codec).initializer(...))`, `ServerLevel#getAttached/setAttached` - `BeamRegistry`
 6. `PayloadTypeRegistry.clientboundPlay()`
 7. `BlockAndTintGetter#getBrightness(LightLayer, BlockPos)` (beam light) - `ClientBeams.light`
+
+## 0.2.8: glass frames, lying down
+
+- **Glass frames follow the carving**: for framed see-through materials (`TransparentBlock`, tag `c:glass_blocks`)
+  `FaceMesher` puts the texture's border texels on the outline of each flat region of the carved shape; inner
+  cells keep their texels (still greedily merged). Applies to the chunk mesh and the fallback renderer. Unit-tested.
+- **Lie down** (key Z, rebindable; press again or jump to stand up): crawling pose on open ground like in Vintage
+  Story (`PlayerPoseMixin` on `Player#getDesiredPose`, state in `LyingDown`, synced with `LiePayload`).
+  Never while flying, riding, sleeping, gliding or in water.
 
 ## 0.2.7: extrusion, item previews, shaper groups, bag filters, Jade
 
