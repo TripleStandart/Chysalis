@@ -292,7 +292,8 @@ public final class ClientInput {
                 || item instanceof WrenchItem || item instanceof BlockShaperItem || item instanceof StampItem
                 || item instanceof BlueprintItem || item instanceof BeamToolItem;
         if (!ours) return InteractionResult.PASS;
-        if (!sneak && ChiselRules.isInteractive(state)) return InteractionResult.PASS; // doors, chests, ... keep working
+        boolean toolTarget = state.getBlock() instanceof dev.chysalis.api.ToolTarget t && t.acceptsChysalisTools(state, level, pos, hit);
+        if (!sneak && !toolTarget && ChiselRules.isInteractive(state)) return InteractionResult.PASS; // doors, chests, ... keep working
 
         if (item instanceof ChiselItem) {
             if (sneak) openTool(hand, new BrushScreen());

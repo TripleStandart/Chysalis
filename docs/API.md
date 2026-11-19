@@ -26,7 +26,18 @@ ChysalisApi.mainMaterial(level, pos);             // main material of chiseled /
 ChysalisApi.materialAt(level, pos, x, y, z);      // one voxel
 ChysalisApi.bitCounts(level, pos);                // material -> bits, largest first
 ChysalisApi.GRID_CODEC / GRID_STREAM_CODEC        // save / network format of a VoxelGrid (since 0.3.1)
+// bits in the player's inventory and bags (since 0.3.4)
+ChysalisApi.paysBits(player)                      // false in creative / with drop_bits=false
+ChysalisApi.missingBits(player, cost)             // "Need N more bits of X" or null
+ChysalisApi.takeBits(player, cost); ChysalisApi.giveBits(player, bits);
 ```
+
+### Blocks with their own right-click that still take tools (since 0.3.4)
+
+Chysalis lets right-clicks on interactive blocks (doors, chests, anything with a block entity or its own
+use action) do the block's action. A block that should take Chysalis tools in some states implements
+`dev.chysalis.api.ToolTarget#acceptsChysalisTools(state, level, pos, hit)` (asked on the client), e.g.
+Unfurl's Joinery Bench in building mode.
 
 ## Client rendering
 

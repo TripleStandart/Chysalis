@@ -1,4 +1,4 @@
-# Chysalis port status (v0.3.3)
+# Chysalis port status (v0.3.4)
 
 Written 2026-11-14 against Minecraft 26.3, Fabric Loader 0.20.1, Fabric API 0.163.0+26.3, Loom 1.17, Gradle 9.6.0, Java 25.
 Spec: `FEATURE_SPEC.md` (the complete description of the Luanti mod).
@@ -20,6 +20,11 @@ Spec: `FEATURE_SPEC.md` (the complete description of the Luanti mod).
 5. `AttachmentRegistry.create(id, builder -> builder.persistent(codec).initializer(...))`, `ServerLevel#getAttached/setAttached` - `BeamRegistry`
 6. `PayloadTypeRegistry.clientboundPlay()`
 7. `BlockAndTintGetter#getBrightness(LightLayer, BlockPos)` (beam light) - `ClientBeams.light`
+
+## 0.3.4: API additions
+
+- `dev.chysalis.api.ToolTarget`: interactive add-on blocks can accept Chysalis tools in some states (Unfurl bench building mode: bits could not be placed on it).
+- `ChysalisApi.paysBits / bitsCarried / missingBits / takeBits / giveBits`.
 
 ## 0.3.3: glass seams
 

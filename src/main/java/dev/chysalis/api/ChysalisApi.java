@@ -135,4 +135,44 @@ public final class ChysalisApi {
         for (int i : order) out.put(g.palette().get(i - 1), counts[i]);
         return out;
     }
+
+    // ---- bits in the player's inventory (0.3.4) --------------------------------------------------
+
+    /**
+     * Whether actions cost / give bits for this player (survival with bit drops on; false in creative or
+     * with drop_bits=false). Check it before {@link #missingBits} / {@link #takeBits} / {@link #giveBits}.
+     * @since 0.3.4
+     */
+    public static boolean paysBits(net.minecraft.world.entity.player.Player player) {
+        return dev.chysalis.logic.BitInventory.pays(player);
+    }
+
+    /** Bits of a material the player carries (inventory and bit bags). @since 0.3.4 */
+    public static int bitsCarried(net.minecraft.world.entity.player.Player player, BlockState material) {
+        return dev.chysalis.logic.BitInventory.count(player, material);
+    }
+
+    /**
+     * A message like Chysalis' own "Need N more bits of X" if the player lacks any of the bits, else null.
+     * @since 0.3.4
+     */
+    public static @Nullable Component missingBits(net.minecraft.world.entity.player.Player player, Map<BlockState, Integer> cost) {
+        for (var e : cost.entrySet()) {
+            int have = bitsCarried(player, e.getKey());
+            if (have < e.getValue()) {
+                return Component.translatable("chysalis.msg.need_more", e.getValue() - have, e.getKey().getBlock().getName());
+            }
+        }
+        return null;
+    }
+
+    /** Takes bits from the inventory and bags (check {@link #missingBits} first). @since 0.3.4 */
+    public static void takeBits(net.minecraft.world.entity.player.Player player, Map<BlockState, Integer> cost) {
+        for (var e : cost.entrySet()) dev.chysalis.logic.BitInventory.take(player, e.getKey(), e.getValue());
+    }
+
+    /** Gives bits (bags first, then inventory, the rest dropped). @since 0.3.4 */
+    public static void giveBits(net.minecraft.world.entity.player.Player player, Map<BlockState, Integer> bits) {
+        dev.chysalis.logic.BitInventory.give(player, bits);
+    }
 }
