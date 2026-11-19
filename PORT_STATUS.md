@@ -1,4 +1,4 @@
-# Chysalis port status (v0.2.9)
+# Chysalis port status (v0.3.0)
 
 Written 2026-11-14 against Minecraft 26.3, Fabric Loader 0.20.1, Fabric API 0.163.0+26.3, Loom 1.17, Gradle 9.6.0, Java 25.
 Spec: `FEATURE_SPEC.md` (the complete description of the Luanti mod).
@@ -20,6 +20,14 @@ Spec: `FEATURE_SPEC.md` (the complete description of the Luanti mod).
 5. `AttachmentRegistry.create(id, builder -> builder.persistent(codec).initializer(...))`, `ServerLevel#getAttached/setAttached` - `BeamRegistry`
 6. `PayloadTypeRegistry.clientboundPlay()`
 7. `BlockAndTintGetter#getBrightness(LightLayer, BlockPos)` (beam light) - `ClientBeams.light`
+
+## 0.3.0: public add-on API
+
+- `dev.chysalis.api.ChysalisApi` (both sides) and `dev.chysalis.api.client.ChysalisRender` (client), API level 1,
+  documented in `docs/API.md`. Rendering: terrain emit (replaces Unfurl's `UnfurlBridge`), free meshes, outlines,
+  add-on item icons (special model type `chysalis:addon` + `ChysalisRender.registerItemPreview`).
+- Tag `#chysalis:carved` (chiseled + shaped) for add-ons instead of hard-coded ids.
+- Internals stay as they were, so Unfurl 0.1.0 (UnfurlBridge) keeps working until it migrates.
 
 ## 0.2.9: connected glass, frosted glass, lighting, preview settings, lying down fix
 

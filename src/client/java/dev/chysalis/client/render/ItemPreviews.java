@@ -53,6 +53,7 @@ public final class ItemPreviews {
             var put = mapper.getClass().getMethod("put", Object.class, Object.class);
             put.setAccessible(true);
             for (int k = 0; k < NAMES.length; k++) put.invoke(mapper, Chysalis.id(NAMES[k]), codec(k));
+            put.invoke(mapper, Chysalis.id("addon"), AddonUnbaked.CODEC);
             var f2 = net.minecraft.client.renderer.item.ItemModels.class.getDeclaredField("ID_MAPPER");
             f2.setAccessible(true);
             Object items = f2.get(null);
@@ -122,9 +123,121 @@ public final class ItemPreviews {
         }
     }
 
+    // ---- add-on previews (public API: ChysalisRender.registerItemPreview) ---------------------------
+
+    public record AddonUnbaked(net.minecraft.resources.Identifier source, boolean gui) implements SpecialModelRenderer.Unbaked<Object> {
+        public static final MapCodec<AddonUnbaked> CODEC = RecordCodecBuilder.mapCodec(i -> i.group(
+                net.minecraft.resources.Identifier.CODEC.fieldOf("source").forGetter(AddonUnbaked::source),
+                Codec.BOOL.optionalFieldOf("gui", false).forGetter(AddonUnbaked::gui)
+        ).apply(i, AddonUnbaked::new));
+
+        @Override
+        public SpecialModelRenderer<Object> bake(SpecialModelRenderer.BakingContext context) {
+            return new AddonRenderer(source, gui);
+        }
+
+        @Override
+        public MapCodec<? extends SpecialModelRenderer.Unbaked<Object>> type() {
+            return CODEC;
+        }
+    }
+
+    private record Placed(float dx, float dy, float dz, List<ChiselMesh.Group> groups) {}
+
+    private record AddonMesh(float scale, float cx, float cy, float cz, List<Placed> parts) {}
+
+    private static final Map<Object, AddonMesh> ADDON_CACHE = new LinkedHashMap<>(32, 0.75f, true) {
+        @Override
+        protected boolean removeEldestEntry(Map.Entry<Object, AddonMesh> e) {
+            return size() > 128;
+        }
+    };
+
+    static final class AddonRenderer implements SpecialModelRenderer<Object> {
+        private final net.minecraft.resources.Identifier source;
+        private final boolean gui;
+
+        AddonRenderer(net.minecraft.resources.Identifier source, boolean gui) {
+            this.source = source;
+            this.gui = gui;
+        }
+
+        @Override
+        public @Nullable Object extractArgument(ItemStack stack) {
+            var src = RenderApiImpl.PREVIEWS.get(source);
+            if (src == null) return null;
+            Object key = src.key(stack);
+            return key == null ? null : List.of(source, key);
+        }
+
+        @Override
+        public void submit(@Nullable Object arg, PoseStack ps, SubmitNodeCollector collector, int light, int overlay,
+                           boolean foil, int outline) {
+            if (arg == null) return;
+            var mc = Minecraft.getInstance();
+            if (mc.level == null) return;
+            if (cacheLevel != mc.level) {
+                CACHE.clear();
+                ADDON_CACHE.clear();
+                cacheLevel = mc.level;
+            }
+            AddonMesh m = ADDON_CACHE.get(arg);
+            if (m == null) {
+                m = buildAddon(((List<?>) arg).get(1));
+                ADDON_CACHE.put(arg, m);
+            }
+            if (m.parts().isEmpty()) return;
+            ps.pushPose();
+            if (gui) {
+                switch (ClientBrush.previewMode) {
+                    case 0 -> Renderer.spin(ps, 30, (System.currentTimeMillis() % 9000L) * 360f / 9000f + 225f);
+                    case 1 -> Renderer.spin(ps, 30, 225);
+                    default -> { }
+                }
+            }
+            // fit the cells' bounding box into the unit block, centred
+            ps.translate(0.5f, 0.5f, 0.5f);
+            ps.scale(m.scale(), m.scale(), m.scale());
+            ps.translate(-m.cx(), -m.cy(), -m.cz());
+            for (Placed p : m.parts()) {
+                ps.pushPose();
+                ps.translate(p.dx(), p.dy(), p.dz());
+                RenderApiImpl.submit(p.groups(), ps, collector, light);
+                ps.popPose();
+            }
+            ps.popPose();
+        }
+
+        private AddonMesh buildAddon(Object key) {
+            var src = RenderApiImpl.PREVIEWS.get(source);
+            List<Placed> parts = new java.util.ArrayList<>();
+            int x0 = Integer.MAX_VALUE, y0 = Integer.MAX_VALUE, z0 = Integer.MAX_VALUE, x1 = Integer.MIN_VALUE, y1 = Integer.MIN_VALUE, z1 = Integer.MIN_VALUE;
+            try {
+                BlockAndTintGetter tg = ClientCompat.tintGetter(Minecraft.getInstance().level);
+                for (var c : src.cells(key)) {
+                    parts.add(new Placed(c.dx(), c.dy(), c.dz(), ChiselMesh.build(c.grid().copy(), tg, BlockPos.ZERO).groups()));
+                    x0 = Math.min(x0, c.dx()); y0 = Math.min(y0, c.dy()); z0 = Math.min(z0, c.dz());
+                    x1 = Math.max(x1, c.dx() + 1); y1 = Math.max(y1, c.dy() + 1); z1 = Math.max(z1, c.dz() + 1);
+                }
+            } catch (RuntimeException e) {
+                Chysalis.LOG.warn("Chysalis: item preview '{}' failed: {}", source, e.toString());
+                return new AddonMesh(1, 0, 0, 0, List.of());
+            }
+            if (parts.isEmpty()) return new AddonMesh(1, 0, 0, 0, List.of());
+            float size = Math.max(x1 - x0, Math.max(y1 - y0, z1 - z0));
+            return new AddonMesh(1f / size, (x0 + x1) / 2f, (y0 + y1) / 2f, (z0 + z1) / 2f, parts);
+        }
+
+        @Override
+        public void getExtents(java.util.function.Consumer<Vector3fc> out) {
+            for (int i = 0; i < 8; i++) out.accept(new Vector3f(i & 1, (i >> 1) & 1, (i >> 2) & 1));
+        }
+    }
+
     /** Drops cached preview meshes (setting changes). */
     public static void clearCache() {
         CACHE.clear();
+        ADDON_CACHE.clear();
     }
 
     // ---- mesh cache ------------------------------------------------------------------------------
@@ -241,7 +354,7 @@ public final class ItemPreviews {
         }
 
         /** Rotates around the block centre: x tilt, then y turn (degrees). */
-        private static void spin(PoseStack ps, float tiltX, float turnY) {
+        static void spin(PoseStack ps, float tiltX, float turnY) {
             ps.translate(0.5f, 0.5f, 0.5f);
             ps.mulPose(new Matrix4f().rotationX((float) Math.toRadians(tiltX)));
             ps.mulPose(new Matrix4f().rotationY((float) Math.toRadians(turnY)));

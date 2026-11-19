@@ -1,0 +1,101 @@
+# Chysalis add-on API (API level 1, Chysalis 0.3.0)
+
+Add-ons should only use:
+
+| Package / class | Side | What |
+|---|---|---|
+| `dev.chysalis.api.ChysalisApi` | both | block checks, read / write bits, safety net, materials and bit counts, tag `#chysalis:carved` |
+| `dev.chysalis.api.client.ChysalisRender` | client | draw voxel grids in the terrain mesh, as free meshes, outlines, and as item icons |
+| `dev.chysalis.voxel.VoxelGrid`, `dev.chysalis.voxel.Voxels` | both | the voxel data type (16x16x16, palette of block states) |
+| tag `#chysalis:carved` | data | chiseled and shaped blocks (use it instead of hard-coding block ids) |
+
+Everything else (`dev.chysalis.client.render.*`, `logic.*`, `block.*` ...) is internal and can be renamed in
+any release. `ChysalisApi.VERSION` is the API level: methods keep their names and meaning within a level;
+new methods arrive with minor Chysalis versions; a breaking change raises the level. Declare
+`"chysalis": ">=0.3.0"` in `depends`.
+
+## Common
+
+```java
+ChysalisApi.isCarved(state)                       // chiseled or shaped
+ChysalisApi.whyNotChiselable(level, pos, state, allowPartial)   // null = chiselable
+VoxelGrid<BlockState> g = ChysalisApi.readBits(level, pos, true); // copy, or null
+ChysalisApi.writeBits(level, pos, g);             // server; empty -> air, plain shape -> original block
+ChysalisApi.runGuarded(player, pos, () -> ...);   // exceptions cancel the action instead of crashing
+ChysalisApi.mainMaterial(level, pos);             // main material of chiseled / shaped blocks (both sides)
+ChysalisApi.materialAt(level, pos, x, y, z);      // one voxel
+ChysalisApi.bitCounts(level, pos);                // material -> bits, largest first
+```
+
+## Client rendering
+
+### In the terrain (chunk) mesh
+
+From your own block model (Fabric `WrapperBlockStateModel`, registered with
+`ModelLoadingPlugin ... modifyBlockModelAfterBake()`):
+
+```java
+@Override
+public void emitQuads(QuadEmitter emitter, BlockAndTintGetter view, BlockPos pos, BlockState state,
+                      RandomSource random, Predicate<@Nullable Direction> cullTest) {
+    if (view.getBlockEntityRenderData(pos) instanceof VoxelGrid<?> g) {
+        ChysalisRender.emitBlock((VoxelGrid<BlockState>) g, emitter, view, pos, cullTest::test);
+    }
+}
+```
+
+You get the same result as a chiseled block: textures from each material's real model, biome tints,
+neighbour culling, glass frames, AO handling, translucency. Meshes are cached by grid content: hand the
+renderer grids you no longer modify.
+
+### Free meshes (block entity renderers, world overlays, screens)
+
+```java
+ChysalisRender.Mesh mesh = ChysalisRender.mesh(grid, ChysalisRender.view(level), pos); // build once
+ChysalisRender.submit(mesh, poseStack, collector, light);                             // every frame
+ChysalisRender.submitAt(mesh, collector, poseStack, cameraPos, x, y, z, light);        // world overlay
+
+var boxes = List.of(new ChysalisRender.Box(0, 0, 0, 1, 2, 1, 0xC040FF40));
+ChysalisRender.Mesh frame = ChysalisRender.outline(ChysalisRender.view(level), boxes, 0.012f);
+```
+
+### Item icons
+
+Register a source in client init:
+
+```java
+ChysalisRender.registerItemPreview(Identifier.fromNamespaceAndPath("myaddon", "design"),
+    new ChysalisRender.ItemPreview() {
+        public Object key(ItemStack stack) { return stack.get(MY_COMPONENT); } // value equals/hashCode
+        public List<ChysalisRender.Cell> cells(Object key) { ... one Cell(grid, dx, dy, dz) per block ... }
+    });
+```
+
+Item model JSON (`assets/<ns>/items/<item>.json`). Inventory icons follow Chysalis' Mod Menu setting
+(rotating 3D / still 3D / flat 2D); hand, ground and frames show the still 3D model. Cells are scaled to fit.
+
+```json
+{
+  "model": {
+    "type": "minecraft:condition",
+    "property": "minecraft:has_component",
+    "component": "myaddon:design",
+    "on_false": { "type": "minecraft:model", "model": "myaddon:item/flat_icon" },
+    "on_true": {
+      "type": "minecraft:select",
+      "property": "minecraft:display_context",
+      "cases": [{
+        "when": "gui",
+        "model": { "type": "chysalis:preview", "model": {
+          "type": "minecraft:special", "base": "chysalis:item/preview_gui",
+          "model": { "type": "chysalis:addon", "source": "myaddon:design", "gui": true } } }
+      }],
+      "fallback": { "type": "minecraft:special", "base": "chysalis:item/preview_block",
+                    "model": { "type": "chysalis:addon", "source": "myaddon:design" } }
+    }
+  }
+}
+```
+
+`chysalis:preview` keeps the inventory icon cache in step with the setting (and animates rotating icons);
+use it around every gui case.
