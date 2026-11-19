@@ -2,18 +2,12 @@
   "fabric:load_conditions": [
     {
       "condition": "fabric:all_mods_loaded",
-      "values": [
-        "create"
-      ]
+      "values": ["create"]
     }
   ],
   "type": "create:sandpaper_polishing",
-  "ingredients": [
-    "minecraft:glass"
-  ],
-  "results": [
-    {
-      "id": "chysalis:frosted_glass"
-    }
-  ]
+  "ingredient": "minecraft:glass",
+  "result": {
+    "id": "chysalis:frosted_glass"
+  }
 }
