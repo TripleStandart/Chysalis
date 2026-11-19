@@ -1,4 +1,4 @@
-# Chysalis add-on API (API level 1, Chysalis 0.3.0)
+# Chysalis add-on API (API level 1, Chysalis 0.3.0+)
 
 Add-ons should only use:
 
@@ -25,6 +25,7 @@ ChysalisApi.runGuarded(player, pos, () -> ...);   // exceptions cancel the actio
 ChysalisApi.mainMaterial(level, pos);             // main material of chiseled / shaped blocks (both sides)
 ChysalisApi.materialAt(level, pos, x, y, z);      // one voxel
 ChysalisApi.bitCounts(level, pos);                // material -> bits, largest first
+ChysalisApi.GRID_CODEC / GRID_STREAM_CODEC        // save / network format of a VoxelGrid (since 0.3.1)
 ```
 
 ## Client rendering

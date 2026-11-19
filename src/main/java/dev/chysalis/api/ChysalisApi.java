@@ -40,6 +40,17 @@ public final class ChysalisApi {
     /** Every Chysalis block whose shape is carved (chiseled and shaped blocks). Data-pack extendable. */
     public static final TagKey<Block> CARVED = TagKey.create(Registries.BLOCK, Chysalis.id("carved"));
 
+    /**
+     * Save / network format of a voxel grid (the same Chysalis uses for chiseled blocks and items), for
+     * add-on data components and block entities. Stable: worlds saved with it keep loading.
+     * @since 0.3.1
+     */
+    public static final com.mojang.serialization.Codec<VoxelGrid<BlockState>> GRID_CODEC = dev.chysalis.block.ChiselCodecs.GRID;
+
+    /** Network form of {@link #GRID_CODEC}. @since 0.3.1 */
+    public static final net.minecraft.network.codec.StreamCodec<io.netty.buffer.ByteBuf, VoxelGrid<BlockState>> GRID_STREAM_CODEC =
+            dev.chysalis.block.ChiselCodecs.GRID_STREAM;
+
     private ChysalisApi() {}
 
     // ---- what a block is -------------------------------------------------------------------------
