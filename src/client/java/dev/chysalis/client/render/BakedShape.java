@@ -149,6 +149,26 @@ public final class BakedShape {
                 : z < 0 ? FaceMesher.NORTH : FaceMesher.SOUTH;
     }
 
+    static BakedShape of(ShapedBlockEntity.Data data, BlockAndTintGetter level, BlockPos pos) {
+        SoftReference<BakedShape> ref = CACHE.get(data);
+        BakedShape s = ref == null ? null : ref.get();
+        if (s != null && s.fresh(level, pos)) return s;
+        s = buildShaped(data, level, pos);
+        CACHE.put(data, new SoftReference<>(s));
+        return s;
+    }
+
+    private boolean fresh(BlockAndTintGetter level, BlockPos pos) {
+        for (int i = 0; i < used.length; i++) {
+            if (used[i] != null && used[i] != MaterialAppearance.get(materials.get(i), level, pos)) return false;
+        }
+        return true;
+    }
+
+    // ------------------------------------------------------------------------------------------------
+    // Building
+    // ------------------------------------------------------------------------------------------------
+
     private static BakedShape buildChiseled(VoxelGrid<BlockState> grid, BlockAndTintGetter level, BlockPos pos, Object[] nb) {
         List<BlockState> palette = grid.palette();
         int n = palette.size();
