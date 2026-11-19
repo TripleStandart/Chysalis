@@ -1,5 +1,9 @@
-echo "=== layer maps"; for j in $(echo $CP | tr ':' ' '); do jar tf "$j" 2>/dev/null | grep -iE 'LayerMap|RenderTypes?Map|ChunkSectionLayer' ; done | sort -u | head -20
-javap -p -cp "$CP" net.minecraft.client.renderer.ItemBlockRenderTypes 2>&1 | head -30
-for c in $(for j in $(echo $CP | tr ':' ' '); do jar tf "$j" 2>/dev/null | grep -iE 'fabric.*LayerMap.*\.class$' | grep -v '\$'; done | sort -u | sed 's/\.class$//; s#/#.#g'); do echo "--- $c"; javap -cp "$CP" $c; done
-echo "=== LevelRenderer allChanged"; javap -cp "$CP" net.minecraft.client.renderer.LevelRenderer | grep -i "allChanged\|setSectionDirty\|setBlocksDirty"
-echo "=== BlockModel json render type?"; javap -p -cp "$CP" net.minecraft.client.renderer.block.model.BlockModel 2>&1 | head -30
+echo "=== create fly sandpaper recipe format"
+url=$(curl -s 'https://api.modrinth.com/v2/project/create-fly/version?game_versions=%5B%2226.3%22%5D' | python3 -c 'import sys,json; v=json.load(sys.stdin); print(v[0]["files"][0]["url"] if v else "")')
+[ -z "$url" ] && url=$(curl -s 'https://api.modrinth.com/v2/project/create-fly/version' | python3 -c 'import sys,json; v=json.load(sys.stdin); print(v[0]["files"][0]["url"]); print(v[0]["game_versions"], file=sys.stderr)')
+echo "url: $url"
+curl -sL "$url" -o /tmp/create.jar
+mkdir -p /tmp/cr && cd /tmp/cr && jar xf /tmp/create.jar 2>/dev/null
+find . -path '*recipe*' -name '*polished_rose_quartz*' | head -5
+for f in $(find . -path '*recipe*' -name '*polished_rose_quartz*' | head -3); do echo "--- $f"; cat "$f"; echo; done
+f=$(grep -rl 'sandpaper_polishing' --include=*.json . | head -3); for x in $f; do echo "--- $x"; cat $x; echo; done
