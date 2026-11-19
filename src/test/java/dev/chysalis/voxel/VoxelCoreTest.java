@@ -198,6 +198,22 @@ class VoxelCoreTest {
     }
 
     @Test
+    void glassSeamAndInnerCorner() {
+        VoxelGrid<String> g = VoxelGrid.filled("glass");
+        g.set(Voxels.index(0, 15, 0), 0); // notch: the top face gets an inner corner next to it
+        boolean[] see = {false, true};
+        FaceMesher.Edge eastIsGlass = new FaceMesher.Edge() {
+            public boolean continues(int x, int y, int z, int m, int dir) { return false; }
+            public boolean hides(int x, int y, int z, int m) { return x > 15; }
+        };
+        List<FaceMesher.Face> faces = FaceMesher.faces(g.raw(), see, see, eastIsGlass, false);
+        assertTrue(faces.stream().noneMatch(f -> f.dir() == FaceMesher.EAST), "no face on the seam to the east glass");
+        // cell (1,1) of the top face sits diagonally to the notch at (0,0): corner texel (0,0)
+        assertTrue(faces.stream().anyMatch(f -> f.dir() == FaceMesher.UP && f.plane() == 16 && f.tu0() == 0 && f.tv0() == 0
+                && f.u0() == 1 && f.v0() == 1), "inner corner gets the frame corner texel");
+    }
+
+    @Test
     void framedGlassBorderFollowsOutline() {
         // a glass slab 4 voxels high: the side faces get their frame at the slab's top edge, not at y = 15
         VoxelGrid<String> g = VoxelGrid.empty();

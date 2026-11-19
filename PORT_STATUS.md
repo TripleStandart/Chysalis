@@ -1,4 +1,4 @@
-# Chysalis port status (v0.3.2)
+# Chysalis port status (v0.3.3)
 
 Written 2026-11-14 against Minecraft 26.3, Fabric Loader 0.20.1, Fabric API 0.163.0+26.3, Loom 1.17, Gradle 9.6.0, Java 25.
 Spec: `FEATURE_SPEC.md` (the complete description of the Luanti mod).
@@ -20,6 +20,11 @@ Spec: `FEATURE_SPEC.md` (the complete description of the Luanti mod).
 5. `AttachmentRegistry.create(id, builder -> builder.persistent(codec).initializer(...))`, `ServerLevel#getAttached/setAttached` - `BeamRegistry`
 6. `PayloadTypeRegistry.clientboundPlay()`
 7. `BlockAndTintGetter#getBrightness(LightLayer, BlockPos)` (beam light) - `ClientBeams.light`
+
+## 0.3.3: glass seams
+
+- No faces between the same glass in neighbouring chiseled blocks (or a plain block of that glass): `FaceMesher.Edge#hides`, neighbours are part of the BakedShape cache key for every grid with see-through materials. Removes the frame lines inside multi-block windows.
+- Inner (concave) corners of a glass region get the frame's corner texel.
 
 ## 0.3.2: fix world loading with Create installed
 

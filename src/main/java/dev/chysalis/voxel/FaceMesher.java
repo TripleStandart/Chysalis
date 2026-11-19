@@ -52,9 +52,17 @@ public final class FaceMesher {
      * Whether a framed face continues into the neighbouring block: voxel (x, y, z) lies just outside this
      * block (one coordinate is -1 or 16), material is our 1-based palette index, dir the face direction.
      */
-    @FunctionalInterface
     public interface Edge {
         boolean continues(int x, int y, int z, int material, int dir);
+
+        /**
+         * Whether the voxel just outside this block (one coordinate -1 or 16) hides our face of the given
+         * see-through material: the neighbouring block holds the same material there (glass against glass,
+         * like vanilla), so no face is drawn on the seam.
+         */
+        default boolean hides(int x, int y, int z, int material) {
+            return false;
+        }
     }
 
     public static List<Face> faces(byte[] vox, boolean[] seeThrough, boolean[] framed) {
@@ -85,7 +93,9 @@ public final class FaceMesher {
                         if (m != 0) {
                             int nx = c[0] + nrm[0], ny = c[1] + nrm[1], nz = c[2] + nrm[2];
                             if (!Voxels.inside(nx, ny, nz)) {
-                                vis = m;
+                                boolean seam = edge != null && seeThrough != null && m < seeThrough.length && seeThrough[m]
+                                        && edge.hides(nx, ny, nz, m);
+                                vis = seam ? 0 : m;
                             } else {
                                 int nb = vox[Voxels.index(nx, ny, nz)] & 0xFF;
                                 if (nb == 0 || (nb != m && seeThrough != null && nb < seeThrough.length && seeThrough[nb])) {
@@ -132,9 +142,23 @@ public final class FaceMesher {
                 }
                 // cells on the block border need a remap even without a frame (texels 0 / 15 are frame texels)
                 boolean border = u == 0 || u == n - 1 || v == 0 || v == n - 1;
-                if (!(l || r || dn || up || border)) continue;
-                int tu = l ? 0 : r ? n - 1 : Math.max(1, Math.min(n - 2, u));
-                int tv = dn ? 0 : up ? n - 1 : Math.max(1, Math.min(n - 2, v));
+                // inner (concave) corner: both sides continue but the diagonal cell is open -> corner texel
+                int cu = 0, cv = 0;
+                if (!frameless && !(l || r || dn || up)) {
+                    for (int dv = -1; dv <= 1 && cu == 0; dv += 2)
+                        for (int du = -1; du <= 1; du += 2) {
+                            int x = u + du, y = v + dv;
+                            if (x < 0 || y < 0 || x >= n || y >= n) continue; // diagonal in another block: unknown
+                            if (mask[x + n * y] != m) {
+                                cu = du;
+                                cv = dv;
+                                break;
+                            }
+                        }
+                }
+                if (!(l || r || dn || up || border || cu != 0)) continue;
+                int tu = l ? 0 : r ? n - 1 : cu < 0 ? 0 : cu > 0 ? n - 1 : Math.max(1, Math.min(n - 2, u));
+                int tv = dn ? 0 : up ? n - 1 : cv < 0 ? 0 : cv > 0 ? n - 1 : Math.max(1, Math.min(n - 2, v));
                 edge[u + n * v] = 1 + (tu | tv << 8);
             }
         for (int v = 0; v < n; v++)

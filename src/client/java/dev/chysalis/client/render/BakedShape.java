@@ -81,7 +81,7 @@ public final class BakedShape {
         // connected glass frames depend on the neighbours: they become part of the cache key
         Object[] nb = null;
         Object key = grid;
-        if (dev.chysalis.client.ClientBrush.glassFrames == 0 && hasFramed(grid)) {
+        if (hasSeeThrough(grid)) {
             nb = new Object[6];
             for (int d = 0; d < 6; d++) {
                 BlockPos np = pos.relative(DIRS[d]);
@@ -99,8 +99,9 @@ public final class BakedShape {
         return s;
     }
 
-    private static boolean hasFramed(VoxelGrid<BlockState> grid) {
-        for (BlockState st : grid.palette()) if (MaterialAppearance.framed(st)) return true;
+    /** Glass-like materials depend on the neighbours (seams between blocks, connected frames). */
+    private static boolean hasSeeThrough(VoxelGrid<BlockState> grid) {
+        for (BlockState st : grid.palette()) if (!st.canOcclude() || MaterialAppearance.framed(st)) return true;
         return false;
     }
 
@@ -112,42 +113,41 @@ public final class BakedShape {
     @SuppressWarnings("unchecked")
     static FaceMesher.Edge edge(VoxelGrid<BlockState> grid, Object[] nb) {
         if (nb == null) return null;
-        return (x, y, z, m, dir) -> {
-            int d = x < 0 ? FaceMesher.WEST : x > 15 ? FaceMesher.EAST : y < 0 ? FaceMesher.DOWN : y > 15 ? FaceMesher.UP
-                    : z < 0 ? FaceMesher.NORTH : FaceMesher.SOUTH;
-            BlockState mat = grid.palette().get(m - 1);
-            Object o = nb[d];
-            int lx = Math.floorMod(x, 16), ly = Math.floorMod(y, 16), lz = Math.floorMod(z, 16);
-            if (o instanceof VoxelGrid<?> g0) {
-                VoxelGrid<BlockState> g = (VoxelGrid<BlockState>) g0;
-                if (!mat.equals(g.material(Voxels.index(lx, ly, lz)))) return false;
-                int[] n = FaceMesher.NORMALS[dir];
-                int fx = lx + n[0], fy = ly + n[1], fz = lz + n[2];
-                return !Voxels.inside(fx, fy, fz) || g.get(Voxels.index(fx, fy, fz)) == 0;
+        boolean connect = dev.chysalis.client.ClientBrush.glassFrames == 0;
+        return new FaceMesher.Edge() {
+            @Override
+            public boolean continues(int x, int y, int z, int m, int dir) {
+                if (!connect) return false;
+                BlockState mat = grid.palette().get(m - 1);
+                Object o = nb[side(x, y, z)];
+                int lx = Math.floorMod(x, 16), ly = Math.floorMod(y, 16), lz = Math.floorMod(z, 16);
+                if (o instanceof VoxelGrid<?> g0) {
+                    VoxelGrid<BlockState> g = (VoxelGrid<BlockState>) g0;
+                    if (!mat.equals(g.material(Voxels.index(lx, ly, lz)))) return false;
+                    int[] n = FaceMesher.NORMALS[dir];
+                    int fx = lx + n[0], fy = ly + n[1], fz = lz + n[2];
+                    return !Voxels.inside(fx, fy, fz) || g.get(Voxels.index(fx, fy, fz)) == 0;
+                }
+                return mat.equals(o);
             }
-            return mat.equals(o);
+
+            @Override
+            public boolean hides(int x, int y, int z, int m) {
+                BlockState mat = grid.palette().get(m - 1);
+                Object o = nb[side(x, y, z)];
+                if (o instanceof VoxelGrid<?> g0) {
+                    VoxelGrid<BlockState> g = (VoxelGrid<BlockState>) g0;
+                    return mat.equals(g.material(Voxels.index(Math.floorMod(x, 16), Math.floorMod(y, 16), Math.floorMod(z, 16))));
+                }
+                return mat.equals(o); // a plain block of the same glass
+            }
         };
     }
 
-    static BakedShape of(ShapedBlockEntity.Data data, BlockAndTintGetter level, BlockPos pos) {
-        SoftReference<BakedShape> ref = CACHE.get(data);
-        BakedShape s = ref == null ? null : ref.get();
-        if (s != null && s.fresh(level, pos)) return s;
-        s = buildShaped(data, level, pos);
-        CACHE.put(data, new SoftReference<>(s));
-        return s;
+    private static int side(int x, int y, int z) {
+        return x < 0 ? FaceMesher.WEST : x > 15 ? FaceMesher.EAST : y < 0 ? FaceMesher.DOWN : y > 15 ? FaceMesher.UP
+                : z < 0 ? FaceMesher.NORTH : FaceMesher.SOUTH;
     }
-
-    private boolean fresh(BlockAndTintGetter level, BlockPos pos) {
-        for (int i = 0; i < used.length; i++) {
-            if (used[i] != null && used[i] != MaterialAppearance.get(materials.get(i), level, pos)) return false;
-        }
-        return true;
-    }
-
-    // ------------------------------------------------------------------------------------------------
-    // Building
-    // ------------------------------------------------------------------------------------------------
 
     private static BakedShape buildChiseled(VoxelGrid<BlockState> grid, BlockAndTintGetter level, BlockPos pos, Object[] nb) {
         List<BlockState> palette = grid.palette();
