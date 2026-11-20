@@ -89,6 +89,11 @@ public record BagContents(List<Entry> entries, Optional<BlockState> selected, bo
         return new BagContents(list, sel, filtered, filter);
     }
 
+    /** Contents with these entries and selection (Bit Vault item data). */
+    public BagContents withEntries(List<Entry> list, BlockState selected) {
+        return new BagContents(List.copyOf(list), Optional.ofNullable(selected), filtered, filter);
+    }
+
     public BagContents withSelected(BlockState state) {
         return new BagContents(entries, Optional.ofNullable(state), filtered, filter);
     }

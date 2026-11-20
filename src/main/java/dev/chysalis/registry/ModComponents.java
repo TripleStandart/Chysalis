@@ -64,6 +64,14 @@ public final class ModComponents {
                     .networkSynchronized(ShapedData.STREAM_CODEC)
                     .build());
 
+    /** Bits kept in a picked-up Bit Vault (entries + chosen output material). */
+    public static final DataComponentType<BagContents> VAULT = Registry.register(
+            BuiltInRegistries.DATA_COMPONENT_TYPE, Chysalis.id("vault"),
+            DataComponentType.<BagContents>builder()
+                    .persistent(BagContents.CODEC)
+                    .networkSynchronized(BagContents.STREAM_CODEC)
+                    .build());
+
     private ModComponents() {}
 
     public static void init() {}

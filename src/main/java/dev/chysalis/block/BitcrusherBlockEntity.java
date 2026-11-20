@@ -61,7 +61,7 @@ public class BitcrusherBlockEntity extends BlockEntity implements WorldlyContain
     private final NonNullList<ItemStack> items = NonNullList.withSize(SIZE, ItemStack.EMPTY);
     private final Map<BlockState, Integer> store = new LinkedHashMap<>();
     private int progress, duration;
-    private boolean makeBlocks = true, bitsOut = false;
+    private boolean makeBlocks = ChysalisConfig.crusherMakeBlocks, bitsOut = ChysalisConfig.crusherBitsOut;
     private boolean dirty;
 
     public BitcrusherBlockEntity(BlockPos pos, BlockState state) {
@@ -160,6 +160,7 @@ public class BitcrusherBlockEntity extends BlockEntity implements WorldlyContain
                 progress = 0;
                 bits.forEach((m, n) -> store.merge(m, n, Integer::sum));
                 in.shrink(1);
+                pushToVault(level, pos);
                 makeBlocks();
                 dirty = true;
             }
@@ -168,6 +169,7 @@ public class BitcrusherBlockEntity extends BlockEntity implements WorldlyContain
             progress = 0;
             dirty = true;
         }
+        if (level.getGameTime() % 20 == 0) pushToVault(level, pos);
         if (bitsOut) {
             if (items.get(BITS).isEmpty() && !store.isEmpty()) {
                 var e = store.entrySet().iterator().next();
@@ -186,6 +188,22 @@ public class BitcrusherBlockEntity extends BlockEntity implements WorldlyContain
         if (dirty) {
             dirty = false;
             changed();
+        }
+    }
+
+    /** A Bit Vault next to the crusher takes its bits (so they are kept as bits, not made into blocks). */
+    private void pushToVault(Level level, BlockPos pos) {
+        if (store.isEmpty()) return;
+        for (Direction d : Direction.values()) {
+            if (!(level.getBlockEntity(pos.relative(d)) instanceof BitVaultBlockEntity v)) continue;
+            for (BlockState m : new ArrayList<>(store.keySet())) {
+                int n = v.insert(m, store.get(m));
+                if (n > 0) {
+                    take(m, n);
+                    dirty = true;
+                }
+            }
+            if (store.isEmpty()) return;
         }
     }
 
@@ -436,8 +454,8 @@ public class BitcrusherBlockEntity extends BlockEntity implements WorldlyContain
         input.read("bits", STORE_CODEC).ifPresent(l -> l.forEach(e -> store.merge(e.state(), e.count(), Integer::sum)));
         progress = input.getIntOr("progress", 0);
         duration = input.getIntOr("duration", 0);
-        makeBlocks = input.getBooleanOr("make_blocks", true);
-        bitsOut = input.getBooleanOr("bits_out", false);
+        makeBlocks = input.getBooleanOr("make_blocks", ChysalisConfig.crusherMakeBlocks);
+        bitsOut = input.getBooleanOr("bits_out", ChysalisConfig.crusherBitsOut);
     }
 
     @Override

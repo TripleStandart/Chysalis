@@ -1,0 +1,7 @@
+{
+  "variants": {
+    "": {
+      "model": "chysalis:block/bit_vault"
+    }
+  }
+}
