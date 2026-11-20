@@ -34,6 +34,8 @@ public final class ChysalisConfig {
 
     /** Smooth (non-chiseled) shaper shapes trade bits like chiseling (off: smooth shapes are free). */
     public static boolean shapesUseBits = false;
+    /** The Bitcrusher also crushes plain chiselable blocks (into 4096 bits) while it isn't making full blocks. */
+    public static boolean crusherPlainBlocks = true;
 
     private ChysalisConfig() {}
 
@@ -54,6 +56,7 @@ public final class ChysalisConfig {
         p.setProperty("beam_max_length", Integer.toString(beamMaxLength));
         p.setProperty("crowbar_uses", Integer.toString(crowbarUses));
         p.setProperty("shapes_use_bits", Boolean.toString(shapesUseBits));
+        p.setProperty("crusher_plain_blocks", Boolean.toString(crusherPlainBlocks));
         return p;
     }
 
@@ -88,6 +91,7 @@ public final class ChysalisConfig {
         crowbarUses = intProp(p, "crowbar_uses", crowbarUses, 1, 100_000);
 
         shapesUseBits = Boolean.parseBoolean(p.getProperty("shapes_use_bits", Boolean.toString(shapesUseBits)));
+        crusherPlainBlocks = Boolean.parseBoolean(p.getProperty("crusher_plain_blocks", Boolean.toString(crusherPlainBlocks)));
         save();
     }
 

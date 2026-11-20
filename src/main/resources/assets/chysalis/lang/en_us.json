@@ -357,5 +357,22 @@
   "chysalis.config.glass.3": "none",
   "chysalis.config.glass.tip": "How the frame of chiseled glass is drawn. 'Around the whole pane' joins glass across blocks into one frame; 'none' gives clear glass so you can chisel your own frames (e.g. with Frosted Glass).",
   "chysalis.msg.press_f3a": "Press F3+A to redraw the world with the new setting",
-  "block.chysalis.frosted_glass": "Frosted Glass"
+  "block.chysalis.frosted_glass": "Frosted Glass",
+  "block.chysalis.bitcrusher": "Bitcrusher",
+  "item.chysalis.bitcrusher.tip1": "Turns chiseled and shaped blocks, Unfurl pieces and bits back into bits",
+  "item.chysalis.bitcrusher.tip2": "4096 bits of a full-block material become that block again",
+  "item.chysalis.bitcrusher.tip3": "Right-click with an item: put it in (sneak: one). Empty hand: open",
+  "item.chysalis.bitcrusher.tip4": "Hoppers: top / sides in, bottom out. Redstone pauses it",
+  "chysalis.crusher.busy": "The crusher is busy with something else",
+  "chysalis.crusher.idle": "Nothing to crush",
+  "chysalis.crusher.take_input": "Take back",
+  "chysalis.crusher.take_blocks": "Take blocks (%s)",
+  "chysalis.crusher.take_bits.tip": "Up to one block's worth (4096 bits); bit bags first",
+  "chysalis.crusher.make_on": "Full blocks: on",
+  "chysalis.crusher.make_off": "Full blocks: off",
+  "chysalis.crusher.make.tip": "On: 4096 bits of a full-block material become that block. Off: bits are kept, and plain blocks can be crushed into bits too.",
+  "chysalis.crusher.out_blocks": "Bottom gives: blocks",
+  "chysalis.crusher.out_bits": "Bottom gives: bits",
+  "chysalis.crusher.out.tip": "What hoppers below take out: the full blocks, or the stored bits as bit items (stacks of 64).",
+  "chysalis.crusher.empty_hint": "Put in chiseled or shaped blocks, Unfurl doors and other pieces, or bits (right-click or a hopper on top). Their bits are kept here; full blocks come out."
 }

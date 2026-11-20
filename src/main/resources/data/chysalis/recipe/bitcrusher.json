@@ -1,0 +1,20 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "misc",
+  "pattern": [
+    "IHI",
+    "IGI",
+    "SCS"
+  ],
+  "key": {
+    "I": "minecraft:iron_ingot",
+    "H": "minecraft:hopper",
+    "G": "minecraft:grindstone",
+    "S": "minecraft:smooth_stone",
+    "C": "chysalis:chisel"
+  },
+  "result": {
+    "id": "chysalis:bitcrusher",
+    "count": 1
+  }
+}

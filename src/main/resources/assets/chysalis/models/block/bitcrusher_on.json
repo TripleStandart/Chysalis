@@ -1,0 +1,9 @@
+{
+  "parent": "minecraft:block/orientable_with_bottom",
+  "textures": {
+    "top": "chysalis:block/bitcrusher_top",
+    "bottom": "chysalis:block/bitcrusher_bottom",
+    "side": "chysalis:block/bitcrusher_side",
+    "front": "chysalis:block/bitcrusher_front_on"
+  }
+}

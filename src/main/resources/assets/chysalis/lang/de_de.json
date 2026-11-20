@@ -66,5 +66,22 @@
   "chysalis.config.swing.0": "Auto",
   "chysalis.config.swing.1": "An",
   "chysalis.config.swing.2": "Aus",
-  "chysalis.config.swing.tip": "Der normale Armschwung, den Punchy! und andere Animations-Mods animieren. Auto = nur wenn die Chysalis-Werkzeug-Animationen aus sind."
+  "chysalis.config.swing.tip": "Der normale Armschwung, den Punchy! und andere Animations-Mods animieren. Auto = nur wenn die Chysalis-Werkzeug-Animationen aus sind.",
+  "block.chysalis.bitcrusher": "Bitbrecher",
+  "item.chysalis.bitcrusher.tip1": "Macht gemeißelte und geformte Blöcke, Unfurl-Teile und Bits wieder zu Bits",
+  "item.chysalis.bitcrusher.tip2": "4096 Bits eines Vollblock-Materials werden wieder zu diesem Block",
+  "item.chysalis.bitcrusher.tip3": "Rechtsklick mit Gegenstand: hineinlegen (Schleichen: einen). Leere Hand: öffnen",
+  "item.chysalis.bitcrusher.tip4": "Trichter: oben / Seiten hinein, unten heraus. Redstone pausiert",
+  "chysalis.crusher.busy": "Der Bitbrecher arbeitet gerade an etwas anderem",
+  "chysalis.crusher.idle": "Nichts zu zerkleinern",
+  "chysalis.crusher.take_input": "Zurücknehmen",
+  "chysalis.crusher.take_blocks": "Blöcke nehmen (%s)",
+  "chysalis.crusher.take_bits.tip": "Bis zu einem Block (4096 Bits); zuerst in Bitbeutel",
+  "chysalis.crusher.make_on": "Vollblöcke: an",
+  "chysalis.crusher.make_off": "Vollblöcke: aus",
+  "chysalis.crusher.make.tip": "An: 4096 Bits eines Vollblock-Materials werden zu diesem Block. Aus: Bits bleiben gespeichert, und auch normale Blöcke können zu Bits zerkleinert werden.",
+  "chysalis.crusher.out_blocks": "Unten heraus: Blöcke",
+  "chysalis.crusher.out_bits": "Unten heraus: Bits",
+  "chysalis.crusher.out.tip": "Was Trichter darunter herausnehmen: die Vollblöcke oder die gespeicherten Bits als Bit-Gegenstände (Stapel zu 64).",
+  "chysalis.crusher.empty_hint": "Gemeißelte oder geformte Blöcke, Unfurl-Türen und andere Teile oder Bits hineinlegen (Rechtsklick oder Trichter oben). Ihre Bits bleiben hier; Vollblöcke kommen heraus."
 }

@@ -55,6 +55,17 @@ public final class ToolOps {
                     if (b != null) ChiselRules.vouch(player, b);
                 }
             }
+            case ToolPayload.CRUSHER_BLOCKS, ToolPayload.CRUSHER_BITS, ToolPayload.CRUSHER_TOGGLE, ToolPayload.CRUSHER_INPUT -> {
+                if (near(player, p.pos(), 8) && level.mayInteract(player, p.pos())
+                        && level.getBlockEntity(p.pos()) instanceof dev.chysalis.block.BitcrusherBlockEntity be) {
+                    switch (p.op()) {
+                        case ToolPayload.CRUSHER_BLOCKS -> be.takeBlocks(player);
+                        case ToolPayload.CRUSHER_BITS -> be.takeBits(player, Block.stateById(p.arg(0, 0)));
+                        case ToolPayload.CRUSHER_TOGGLE -> be.toggle(p.arg(0, 0));
+                        default -> be.takeInput(player);
+                    }
+                }
+            }
             case ToolPayload.SHAPE -> {
                 if (stack.getItem() instanceof BlockShaperItem && aimed(player, level, p)) shape(player, level, p, stack);
             }

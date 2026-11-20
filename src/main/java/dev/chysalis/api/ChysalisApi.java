@@ -114,7 +114,24 @@ public final class ChysalisApi {
         var be = level.getBlockEntity(pos);
         if (be instanceof ChiseledBlockEntity c) return c.gridView().dominantMaterial();
         if (be instanceof ShapedBlockEntity s && s.data() != null) return s.data().material();
+        if (be instanceof BitHolder h) return largest(h.chysalisBits());
         return null;
+    }
+
+    private static @Nullable BlockState largest(Map<BlockState, Integer> bits) {
+        BlockState best = null;
+        int n = 0;
+        for (var e : bits.entrySet()) if (e.getValue() > n) { n = e.getValue(); best = e.getKey(); }
+        return best;
+    }
+
+    private static Map<BlockState, Integer> sorted(Map<BlockState, Integer> bits) {
+        java.util.List<Map.Entry<BlockState, Integer>> l = new java.util.ArrayList<>(bits.entrySet());
+        l.removeIf(e -> e.getValue() <= 0);
+        l.sort((a, b) -> b.getValue() - a.getValue());
+        Map<BlockState, Integer> out = new LinkedHashMap<>();
+        for (var e : l) out.put(e.getKey(), e.getValue());
+        return out;
     }
 
     /** Material of one voxel of a chiseled block (null: empty or not chiseled). */
@@ -123,9 +140,14 @@ public final class ChysalisApi {
         return level.getBlockEntity(pos) instanceof ChiseledBlockEntity c ? c.gridView().material(Voxels.index(x, y, z)) : null;
     }
 
-    /** Bits per material of a chiseled block, largest first (empty map for anything else). */
+    /**
+     * Bits per material of a chiseled block or an add-on {@link BitHolder} block, largest first (empty map
+     * for anything else).
+     */
     public static Map<BlockState, Integer> bitCounts(BlockGetter level, BlockPos pos) {
-        if (!(level.getBlockEntity(pos) instanceof ChiseledBlockEntity c)) return Collections.emptyMap();
+        var be0 = level.getBlockEntity(pos);
+        if (be0 instanceof BitHolder h) return sorted(h.chysalisBits());
+        if (!(be0 instanceof ChiseledBlockEntity c)) return Collections.emptyMap();
         VoxelGrid<BlockState> g = c.gridView();
         int[] counts = g.counts();
         Map<BlockState, Integer> out = new LinkedHashMap<>();
@@ -174,5 +196,46 @@ public final class ChysalisApi {
     /** Gives bits (bags first, then inventory, the rest dropped). @since 0.3.4 */
     public static void giveBits(net.minecraft.world.entity.player.Player player, Map<BlockState, Integer> bits) {
         dev.chysalis.logic.BitInventory.give(player, bits);
+    }
+
+    // ---- bits of items (0.3.5) ---------------------------------------------------------------------
+
+    private static final Map<net.minecraft.world.item.Item, java.util.function.Function<net.minecraft.world.item.ItemStack, Map<BlockState, Integer>>>
+            BIT_SOURCES = new java.util.concurrent.ConcurrentHashMap<>();
+
+    /**
+     * Tells Chysalis what bits an add-on item is made of (the Bitcrusher turns it back into them). The
+     * function returns bits per material, or null / empty if this particular stack holds none. One item.
+     * @since 0.3.5
+     */
+    public static void registerBitSource(net.minecraft.world.level.ItemLike item,
+                                         java.util.function.Function<net.minecraft.world.item.ItemStack, Map<BlockState, Integer>> bits) {
+        BIT_SOURCES.put(item.asItem(), bits);
+    }
+
+    /**
+     * Bits one item of this stack is made of (chiseled blocks, shaped blocks, bits, registered add-on
+     * items), largest first; null if it holds none. Plain blocks are not counted here.
+     * @since 0.3.5
+     */
+    public static @Nullable Map<BlockState, Integer> bitsOf(net.minecraft.world.item.ItemStack stack) {
+        if (stack.isEmpty()) return null;
+        var fn = BIT_SOURCES.get(stack.getItem());
+        if (fn != null) {
+            Map<BlockState, Integer> m = fn.apply(stack);
+            return m == null || m.isEmpty() ? null : sorted(m);
+        }
+        BlockState bit = stack.get(dev.chysalis.registry.ModComponents.BIT_MATERIAL);
+        if (bit != null) return Map.of(bit, 1);
+        VoxelGrid<BlockState> g = stack.get(dev.chysalis.registry.ModComponents.VOXELS);
+        if (g != null) {
+            int[] counts = g.counts();
+            Map<BlockState, Integer> out = new LinkedHashMap<>();
+            for (int i = 1; i < counts.length; i++) if (counts[i] > 0) out.merge(g.palette().get(i - 1), counts[i], Integer::sum);
+            return out.isEmpty() ? null : sorted(out);
+        }
+        dev.chysalis.item.ShapedData sd = stack.get(dev.chysalis.registry.ModComponents.SHAPED);
+        if (sd != null) return Map.of(sd.material(), dev.chysalis.logic.ShapeTrade.smoothValue(sd.shape()));
+        return null;
     }
 }

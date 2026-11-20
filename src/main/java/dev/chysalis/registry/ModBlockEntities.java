@@ -22,6 +22,10 @@ public final class ModBlockEntities {
             BuiltInRegistries.BLOCK_ENTITY_TYPE, Chysalis.id("beam"),
             FabricBlockEntityTypeBuilder.create(BeamBlockEntity::new, ModBlocks.BEAM).build());
 
+    public static final BlockEntityType<dev.chysalis.block.BitcrusherBlockEntity> BITCRUSHER = Registry.register(
+            BuiltInRegistries.BLOCK_ENTITY_TYPE, Chysalis.id("bitcrusher"),
+            FabricBlockEntityTypeBuilder.create(dev.chysalis.block.BitcrusherBlockEntity::new, ModBlocks.BITCRUSHER).build());
+
     private ModBlockEntities() {}
 
     public static void init() {}

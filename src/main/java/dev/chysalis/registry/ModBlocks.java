@@ -17,6 +17,16 @@ public final class ModBlocks {
     public static final ResourceKey<Block> SHAPED_KEY = key("shaped");
     public static final ResourceKey<Block> BEAM_KEY = key("beam");
     public static final ResourceKey<Block> FROSTED_GLASS_KEY = key("frosted_glass");
+    public static final ResourceKey<Block> BITCRUSHER_KEY = key("bitcrusher");
+
+    /** Bitcrusher: turns chiseled / shaped blocks and add-on pieces back into bits and full blocks. */
+    public static final dev.chysalis.block.BitcrusherBlock BITCRUSHER = Registry.register(BuiltInRegistries.BLOCK,
+            BITCRUSHER_KEY, new dev.chysalis.block.BitcrusherBlock(BlockBehaviour.Properties.of()
+                    .setId(BITCRUSHER_KEY)
+                    .mapColor(net.minecraft.world.level.material.MapColor.STONE)
+                    .requiresCorrectToolForDrops()
+                    .strength(3.5f, 6.0f)
+                    .sound(SoundType.STONE)));
 
     /** Frosted Glass: frameless milky glass for chiseled window frames and patterns. */
     public static final dev.chysalis.block.FrostedGlassBlock FROSTED_GLASS = Registry.register(BuiltInRegistries.BLOCK,
