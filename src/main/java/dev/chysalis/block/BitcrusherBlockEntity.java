@@ -155,7 +155,7 @@ public class BitcrusherBlockEntity extends BlockEntity implements WorldlyContain
             int total = 0;
             for (int n : bits.values()) total += n;
             duration = 8 + Math.min(total, 4096 * 4) / 256;
-            if (progress == 0) level.playSound(null, pos, SoundEvents.GRINDSTONE_USE, SoundSource.BLOCKS, 0.5f, 0.8f + level.random.nextFloat() * 0.3f);
+            if (progress == 0) level.playSound(null, pos, SoundEvents.GRINDSTONE_USE, SoundSource.BLOCKS, 0.5f, 0.8f + level.getRandom().nextFloat() * 0.3f);
             if (++progress >= duration) {
                 progress = 0;
                 bits.forEach((m, n) -> store.merge(m, n, Integer::sum));

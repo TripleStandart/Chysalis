@@ -62,7 +62,7 @@ public final class ModItems {
                                             net.minecraft.world.item.component.TooltipDisplay display,
                                             java.util.function.Consumer<net.minecraft.network.chat.Component> tooltip,
                                             net.minecraft.world.item.TooltipFlag flag) {
-                    Tips.lines("bitcrusher", 4, tooltip);
+                    dev.chysalis.item.Tips.lines("bitcrusher", 4, tooltip);
                 }
             },
             new Item.Properties().useBlockDescriptionPrefix());
