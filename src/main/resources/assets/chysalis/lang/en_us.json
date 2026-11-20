@@ -374,5 +374,17 @@
   "chysalis.crusher.out_blocks": "Bottom gives: blocks",
   "chysalis.crusher.out_bits": "Bottom gives: bits",
   "chysalis.crusher.out.tip": "What hoppers below take out: the full blocks, or the stored bits as bit items (stacks of 64).",
-  "chysalis.crusher.empty_hint": "Put in chiseled or shaped blocks, Unfurl doors and other pieces, or bits (right-click or a hopper on top). Their bits are kept here; full blocks come out."
+  "chysalis.crusher.empty_hint": "Put in chiseled or shaped blocks, Unfurl doors and other pieces, or bits (right-click or a hopper on top). Their bits are kept here; full blocks come out.",
+  "block.chysalis.bit_vault": "Bit Vault",
+  "item.chysalis.bit_vault.holds": "Holds %s bits of %s materials",
+  "item.chysalis.bit_vault.tip1": "Stores lots of bits (keeps them when broken)",
+  "item.chysalis.bit_vault.tip2": "Within a few blocks you build and pay from it like from a bag",
+  "item.chysalis.bit_vault.tip3": "Right-click with bits or a Bit Bag: put them in. Empty hand: open",
+  "item.chysalis.bit_vault.tip4": "Next to a Bitcrusher it takes the crushed bits. Hoppers: top / sides in, bottom out",
+  "chysalis.vault.title": "%s bits, %s / %s materials",
+  "chysalis.vault.out": "Out",
+  "chysalis.vault.out_on": "Out ✔",
+  "chysalis.vault.out.tip": "Which bits hoppers below take out (unmarked: the most plentiful)",
+  "chysalis.vault.store.tip": "Puts every bit item from your inventory in",
+  "chysalis.vault.empty_hint": "Empty. Put bits in by right-clicking with bits or a Bit Bag, with hoppers, or with a Bitcrusher next to it. Players within %s blocks build and pay from the vault as if it were a bag in their inventory."
 }

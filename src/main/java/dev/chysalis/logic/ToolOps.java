@@ -66,6 +66,16 @@ public final class ToolOps {
                     }
                 }
             }
+            case ToolPayload.VAULT_TAKE, ToolPayload.VAULT_OUTPUT, ToolPayload.VAULT_STORE -> {
+                if (near(player, p.pos(), 8) && level.mayInteract(player, p.pos())
+                        && level.getBlockEntity(p.pos()) instanceof dev.chysalis.block.BitVaultBlockEntity v) {
+                    switch (p.op()) {
+                        case ToolPayload.VAULT_TAKE -> v.takeBits(player, Block.stateById(p.arg(0, 0)));
+                        case ToolPayload.VAULT_OUTPUT -> v.setOutput(p.arg(0, -1) < 0 ? null : Block.stateById(p.arg(0, 0)));
+                        default -> v.storeInventory(player);
+                    }
+                }
+            }
             case ToolPayload.SHAPE -> {
                 if (stack.getItem() instanceof BlockShaperItem && aimed(player, level, p)) shape(player, level, p, stack);
             }

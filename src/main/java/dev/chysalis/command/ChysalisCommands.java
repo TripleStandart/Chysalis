@@ -158,6 +158,7 @@ public final class ChysalisCommands {
                 "Beam Tool:     I . . / S S S / . . I",
                 "Crowbar:       I I / . I / . I",
                 "Bitcrusher:    I H I / I G I / M C M",
+                "Bit Vault:     I B I / B R B / I B I  (B = bit bag, R = barrel)",
                 "Frosted Glass: glass + sand (shapeless)",
                 "I = iron ingot, S = stick, P = paper, L = leather, T = string, W = wool,",
                 "H = hopper, G = grindstone, M = smooth stone, C = chisel"};

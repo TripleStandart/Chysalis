@@ -36,6 +36,10 @@ public final class ChysalisConfig {
     public static boolean shapesUseBits = false;
     /** The Bitcrusher also crushes plain chiselable blocks (into 4096 bits) while it isn't making full blocks. */
     public static boolean crusherPlainBlocks = true;
+    /** New Bitcrushers: make full blocks (true) / keep bits; bottom gives bits instead of blocks. */
+    public static boolean crusherMakeBlocks = true, crusherBitsOut = false;
+    /** Bit Vault: bits per material, number of materials, reach for building from it (0 = off). */
+    public static int vaultCapacity = 4096 * 64, vaultMaterials = 32, vaultRange = 6;
 
     private ChysalisConfig() {}
 
@@ -57,6 +61,11 @@ public final class ChysalisConfig {
         p.setProperty("crowbar_uses", Integer.toString(crowbarUses));
         p.setProperty("shapes_use_bits", Boolean.toString(shapesUseBits));
         p.setProperty("crusher_plain_blocks", Boolean.toString(crusherPlainBlocks));
+        p.setProperty("crusher_make_blocks", Boolean.toString(crusherMakeBlocks));
+        p.setProperty("crusher_bits_out", Boolean.toString(crusherBitsOut));
+        p.setProperty("vault_capacity", Integer.toString(vaultCapacity));
+        p.setProperty("vault_materials", Integer.toString(vaultMaterials));
+        p.setProperty("vault_range", Integer.toString(vaultRange));
         return p;
     }
 
@@ -92,6 +101,11 @@ public final class ChysalisConfig {
 
         shapesUseBits = Boolean.parseBoolean(p.getProperty("shapes_use_bits", Boolean.toString(shapesUseBits)));
         crusherPlainBlocks = Boolean.parseBoolean(p.getProperty("crusher_plain_blocks", Boolean.toString(crusherPlainBlocks)));
+        crusherMakeBlocks = Boolean.parseBoolean(p.getProperty("crusher_make_blocks", Boolean.toString(crusherMakeBlocks)));
+        crusherBitsOut = Boolean.parseBoolean(p.getProperty("crusher_bits_out", Boolean.toString(crusherBitsOut)));
+        vaultCapacity = intProp(p, "vault_capacity", vaultCapacity, 4096, 4096 * 4096);
+        vaultMaterials = intProp(p, "vault_materials", vaultMaterials, 1, 256);
+        vaultRange = intProp(p, "vault_range", vaultRange, 0, 32);
         save();
     }
 

@@ -67,6 +67,23 @@ public final class ModItems {
             },
             new Item.Properties().useBlockDescriptionPrefix());
 
+    public static final net.minecraft.world.item.BlockItem BIT_VAULT = register("bit_vault",
+            p -> new net.minecraft.world.item.BlockItem(ModBlocks.BIT_VAULT, p) {
+                @Override
+                public void appendHoverText(net.minecraft.world.item.ItemStack stack, TooltipContext context,
+                                            net.minecraft.world.item.component.TooltipDisplay display,
+                                            java.util.function.Consumer<net.minecraft.network.chat.Component> tooltip,
+                                            net.minecraft.world.item.TooltipFlag flag) {
+                    BagContents c = stack.get(ModComponents.VAULT);
+                    if (c != null && c.total() > 0) {
+                        tooltip.accept(net.minecraft.network.chat.Component.translatable("item.chysalis.bit_vault.holds",
+                                c.total(), c.entries().size()).withStyle(net.minecraft.ChatFormatting.GOLD));
+                    }
+                    dev.chysalis.item.Tips.lines("bit_vault", 4, tooltip);
+                }
+            },
+            new Item.Properties().stacksTo(1).useBlockDescriptionPrefix());
+
     private ModItems() {}
 
     private static <T extends Item> T register(String name, Function<Item.Properties, T> factory, Item.Properties props) {

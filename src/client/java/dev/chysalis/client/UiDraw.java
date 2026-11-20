@@ -15,6 +15,12 @@ import java.util.List;
 public final class UiDraw {
     private UiDraw() {}
 
+    /** Colour square for a material: its map colour, or a glassy grey for materials without one (glass). */
+    public static int swatch(net.minecraft.world.level.block.state.BlockState state) {
+        int col = state.getMapColor(net.minecraft.client.Minecraft.getInstance().level, net.minecraft.core.BlockPos.ZERO).col;
+        return col == 0 ? 0xFFB4C8D2 : 0xFF000000 | col;
+    }
+
     public static void fill(GuiGraphicsExtractor g, int x0, int y0, int x1, int y1, int argb) {
         g.fill(x0, y0, x1, y1, argb);
     }

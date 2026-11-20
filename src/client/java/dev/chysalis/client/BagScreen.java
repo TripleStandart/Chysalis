@@ -166,8 +166,7 @@ public class BagScreen extends Screen {
         for (int r = 0; r < Math.min(ROWS, n - scroll); r++) {
             BagContents.Entry e = rows.get(scroll + r);
             int y = top + 24 + r * ROW_H;
-            int color = 0xFF000000 | e.state().getMapColor(Minecraft.getInstance().level, net.minecraft.core.BlockPos.ZERO).col;
-            UiDraw.fill(g, left + 8, y + 3, left + 22, y + 17, color);
+            UiDraw.fill(g, left + 8, y + 3, left + 22, y + 17, UiDraw.swatch(e.state()));
             UiDraw.frame(g, left + 8, y + 3, 14, 14, 0xFF000000);
             String label = e.state().getBlock().getName().getString() + " x " + e.count();
             int maxW = w - (shown.filtered() ? 186 : 162);

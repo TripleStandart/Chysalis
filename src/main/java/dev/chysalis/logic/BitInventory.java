@@ -83,6 +83,7 @@ public final class BitInventory {
             if (isBitOf(s, mat)) total += s.getCount();
             else if (s.is(ModItems.BIT_BAG)) total += s.getOrDefault(ModComponents.BAG, BagContents.EMPTY).count(mat);
         }
+        for (dev.chysalis.block.BitVaultBlockEntity v : dev.chysalis.block.BitVaultBlockEntity.near(player)) total += v.count(mat);
         return total;
     }
 
@@ -104,6 +105,13 @@ public final class BitInventory {
             if (t > 0) {
                 s.set(ModComponents.BAG, bag.withCount(mat, bag.count(mat) - t));
                 n -= t;
+            }
+        }
+        // then Bit Vaults within reach
+        if (n > 0 && !player.level().isClientSide()) {
+            for (dev.chysalis.block.BitVaultBlockEntity v : dev.chysalis.block.BitVaultBlockEntity.near(player)) {
+                if (n <= 0) break;
+                n -= v.extract(mat, n);
             }
         }
         inv.setChanged();

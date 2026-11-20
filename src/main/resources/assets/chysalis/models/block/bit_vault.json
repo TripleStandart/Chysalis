@@ -1,0 +1,8 @@
+{
+  "parent": "minecraft:block/cube_bottom_top",
+  "textures": {
+    "top": "chysalis:block/bit_vault_top",
+    "bottom": "chysalis:block/bit_vault_top",
+    "side": "chysalis:block/bit_vault_side"
+  }
+}

@@ -147,8 +147,7 @@ public class CrusherScreen extends Screen {
         for (int r = 0; r < Math.min(ROWS, n - scroll); r++) {
             BagContents.Entry e = rows.get(scroll + r);
             int y = listTop + r * ROW_H;
-            int color = 0xFF000000 | e.state().getMapColor(Minecraft.getInstance().level, BlockPos.ZERO).col;
-            UiDraw.fill(g, left + 8, y + 3, left + 22, y + 17, color);
+            UiDraw.fill(g, left + 8, y + 3, left + 22, y + 17, UiDraw.swatch(e.state()));
             UiDraw.frame(g, left + 8, y + 3, 14, 14, 0xFF000000);
             // bar: share of a full block (4096 bits)
             int bx0 = left + 26, bx1 = left + w - 80;

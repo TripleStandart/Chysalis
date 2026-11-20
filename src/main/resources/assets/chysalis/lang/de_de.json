@@ -83,5 +83,17 @@
   "chysalis.crusher.out_blocks": "Unten heraus: Blöcke",
   "chysalis.crusher.out_bits": "Unten heraus: Bits",
   "chysalis.crusher.out.tip": "Was Trichter darunter herausnehmen: die Vollblöcke oder die gespeicherten Bits als Bit-Gegenstände (Stapel zu 64).",
-  "chysalis.crusher.empty_hint": "Gemeißelte oder geformte Blöcke, Unfurl-Türen und andere Teile oder Bits hineinlegen (Rechtsklick oder Trichter oben). Ihre Bits bleiben hier; Vollblöcke kommen heraus."
+  "chysalis.crusher.empty_hint": "Gemeißelte oder geformte Blöcke, Unfurl-Türen und andere Teile oder Bits hineinlegen (Rechtsklick oder Trichter oben). Ihre Bits bleiben hier; Vollblöcke kommen heraus.",
+  "block.chysalis.bit_vault": "Bit-Tresor",
+  "item.chysalis.bit_vault.holds": "Enthält %s Bits aus %s Materialien",
+  "item.chysalis.bit_vault.tip1": "Lagert sehr viele Bits (behält sie beim Abbauen)",
+  "item.chysalis.bit_vault.tip2": "In ein paar Blöcken Umkreis baust und bezahlst du daraus wie aus einem Beutel",
+  "item.chysalis.bit_vault.tip3": "Rechtsklick mit Bits oder Bitbeutel: hineinlegen. Leere Hand: öffnen",
+  "item.chysalis.bit_vault.tip4": "Neben einem Bitbrecher nimmt er die zerkleinerten Bits. Trichter: oben / Seiten hinein, unten heraus",
+  "chysalis.vault.title": "%s Bits, %s / %s Materialien",
+  "chysalis.vault.out": "Raus",
+  "chysalis.vault.out_on": "Raus ✔",
+  "chysalis.vault.out.tip": "Welche Bits Trichter darunter herausnehmen (ohne Markierung: die meisten)",
+  "chysalis.vault.store.tip": "Legt alle Bit-Gegenstände aus deinem Inventar hinein",
+  "chysalis.vault.empty_hint": "Leer. Bits mit Rechtsklick (Bits oder Bitbeutel), Trichtern oder einem Bitbrecher daneben hineinlegen. Spieler im Umkreis von %s Blöcken bauen und bezahlen aus dem Tresor wie aus einem Beutel im Inventar."
 }

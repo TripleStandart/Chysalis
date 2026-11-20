@@ -100,3 +100,54 @@ front(False).save(OUT + "bitcrusher_front.png")
 front(True).save(OUT + "bitcrusher_front_on.png")
 top().save(OUT + "bitcrusher_top.png")
 bottom().save(OUT + "bitcrusher_bottom.png")
+
+
+# ---- Bit Vault: dark oak box with iron corners and a window of coloured bits
+WOOD = [(72, 50, 30), (80, 56, 34), (66, 46, 28), (86, 60, 36)]
+
+
+def wood(seed):
+    r = random.Random(seed)
+    img = Image.new("RGBA", (16, 16))
+    for y in range(16):
+        for x in range(16):
+            base = r.choice(WOOD)
+            if y % 4 == 0:
+                base = tuple(max(0, c - 14) for c in base)
+            img.putpixel((x, y), base + (255,))
+    return img
+
+
+def corners(img):
+    for i in range(16):
+        for (x, y) in ((i, 0), (i, 15), (0, i), (15, i)):
+            img.putpixel((x, y), IRON_D + (255,))
+    for (x, y) in ((0, 0), (1, 0), (0, 1), (15, 0), (14, 0), (15, 1), (0, 15), (1, 15), (0, 14), (15, 15), (14, 15), (15, 14)):
+        img.putpixel((x, y), IRON_L + (255,))
+    return img
+
+
+def vault_side():
+    img = corners(wood(11))
+    r = random.Random(5)
+    for y in range(4, 12):
+        for x in range(4, 12):
+            img.putpixel((x, y), r.choice(BITS + [(60, 60, 70)]) + (255,))
+    for i in range(3, 13):
+        for (x, y) in ((i, 3), (i, 12), (3, i), (12, i)):
+            img.putpixel((x, y), IRON + (255,))
+    return img
+
+
+def vault_top():
+    img = corners(wood(12))
+    for i in range(2, 14):
+        img.putpixel((i, 7), IRON + (255,))
+        img.putpixel((i, 8), IRON_D + (255,))
+    img.putpixel((7, 7), IRON_L + (255,))
+    img.putpixel((8, 7), IRON_L + (255,))
+    return img
+
+
+vault_side().save(OUT + "bit_vault_side.png")
+vault_top().save(OUT + "bit_vault_top.png")

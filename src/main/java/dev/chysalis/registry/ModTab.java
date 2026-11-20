@@ -25,6 +25,7 @@ public final class ModTab {
                     for (var tool : ModItems.tools()) output.accept(tool);
                     output.accept(ModItems.FROSTED_GLASS);
                     output.accept(ModItems.BITCRUSHER);
+                    output.accept(ModItems.BIT_VAULT);
                     // a few sample bit stacks so creative players can try placing right away
                     for (var block : new net.minecraft.world.level.block.Block[]{
                             Blocks.STONE, Blocks.OAK_PLANKS, Blocks.GLASS, Blocks.GRASS_BLOCK, Blocks.GOLD_BLOCK}) {

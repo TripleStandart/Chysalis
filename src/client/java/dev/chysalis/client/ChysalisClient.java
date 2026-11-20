@@ -11,6 +11,7 @@ public final class ChysalisClient implements ClientModInitializer {
     @Override
     public void onInitializeClient() {
         dev.chysalis.block.BitcrusherBlock.openScreen = pos -> ClientCompat.openScreen(new CrusherScreen(pos));
+        dev.chysalis.block.BitVaultBlock.openScreen = pos -> ClientCompat.openScreen(new VaultScreen(pos));
         ClientBrush.load();
         ChiselGate.init();
         // Performance: chiseled and shaped blocks are baked into the chunk mesh (BERs are only a fallback).

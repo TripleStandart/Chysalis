@@ -18,6 +18,15 @@ public final class ModBlocks {
     public static final ResourceKey<Block> BEAM_KEY = key("beam");
     public static final ResourceKey<Block> FROSTED_GLASS_KEY = key("frosted_glass");
     public static final ResourceKey<Block> BITCRUSHER_KEY = key("bitcrusher");
+    public static final ResourceKey<Block> BIT_VAULT_KEY = key("bit_vault");
+
+    /** Bit Vault: large bit storage that nearby players build from. */
+    public static final dev.chysalis.block.BitVaultBlock BIT_VAULT = Registry.register(BuiltInRegistries.BLOCK,
+            BIT_VAULT_KEY, new dev.chysalis.block.BitVaultBlock(BlockBehaviour.Properties.of()
+                    .setId(BIT_VAULT_KEY)
+                    .mapColor(net.minecraft.world.level.material.MapColor.WOOD)
+                    .strength(2.5f, 6.0f)
+                    .sound(SoundType.WOOD)));
 
     /** Bitcrusher: turns chiseled / shaped blocks and add-on pieces back into bits and full blocks. */
     public static final dev.chysalis.block.BitcrusherBlock BITCRUSHER = Registry.register(BuiltInRegistries.BLOCK,
