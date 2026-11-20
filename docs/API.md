@@ -30,7 +30,15 @@ ChysalisApi.GRID_CODEC / GRID_STREAM_CODEC        // save / network format of a 
 ChysalisApi.paysBits(player)                      // false in creative / with drop_bits=false
 ChysalisApi.missingBits(player, cost)             // "Need N more bits of X" or null
 ChysalisApi.takeBits(player, cost); ChysalisApi.giveBits(player, bits);
+// bits of items and add-on blocks (since 0.3.5)
+ChysalisApi.registerBitSource(MY_ITEM, stack -> bitsPerMaterial);   // the Bitcrusher crushes it into these
+ChysalisApi.bitsOf(stack);                        // chiseled / shaped / bit / registered items, or null
 ```
+
+### Add-on blocks made of bits (since 0.3.5)
+
+A block entity that implements `dev.chysalis.api.BitHolder#chysalisBits()` is treated like a chiseled
+block by `mainMaterial` and `bitCounts` (so Propagate and others see its materials). Unfurl's pieces do.
 
 ### Blocks with their own right-click that still take tools (since 0.3.4)
 
