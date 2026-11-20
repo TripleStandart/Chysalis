@@ -10,6 +10,7 @@ import net.minecraft.client.renderer.blockentity.BlockEntityRenderers;
 public final class ChysalisClient implements ClientModInitializer {
     @Override
     public void onInitializeClient() {
+        dev.chysalis.block.BitcrusherBlock.openScreen = pos -> ClientCompat.openScreen(new CrusherScreen(pos));
         ClientBrush.load();
         ChiselGate.init();
         // Performance: chiseled and shaped blocks are baked into the chunk mesh (BERs are only a fallback).

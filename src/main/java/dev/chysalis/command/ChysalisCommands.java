@@ -157,7 +157,10 @@ public final class ChysalisCommands {
                 "Bit Bag:       L T L / L . L / L L L  (or W S W / W . W / W W W)",
                 "Beam Tool:     I . . / S S S / . . I",
                 "Crowbar:       I I / . I / . I",
-                "I = iron ingot, S = stick, P = paper, L = leather, T = string, W = wool"};
+                "Bitcrusher:    I H I / I G I / M C M",
+                "Frosted Glass: glass + sand (shapeless)",
+                "I = iron ingot, S = stick, P = paper, L = leather, T = string, W = wool,",
+                "H = hopper, G = grindstone, M = smooth stone, C = chisel"};
         for (String l : lines) source.sendSuccess(() -> Component.literal(l), false);
         return lines.length;
     }

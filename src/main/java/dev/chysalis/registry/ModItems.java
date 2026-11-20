@@ -55,6 +55,18 @@ public final class ModItems {
             p -> new net.minecraft.world.item.BlockItem(ModBlocks.FROSTED_GLASS, p),
             new Item.Properties().useBlockDescriptionPrefix());
 
+    public static final net.minecraft.world.item.BlockItem BITCRUSHER = register("bitcrusher",
+            p -> new net.minecraft.world.item.BlockItem(ModBlocks.BITCRUSHER, p) {
+                @Override
+                public void appendHoverText(net.minecraft.world.item.ItemStack stack, TooltipContext context,
+                                            net.minecraft.world.item.component.TooltipDisplay display,
+                                            java.util.function.Consumer<net.minecraft.network.chat.Component> tooltip,
+                                            net.minecraft.world.item.TooltipFlag flag) {
+                    Tips.lines("bitcrusher", 4, tooltip);
+                }
+            },
+            new Item.Properties().useBlockDescriptionPrefix());
+
     private ModItems() {}
 
     private static <T extends Item> T register(String name, Function<Item.Properties, T> factory, Item.Properties props) {

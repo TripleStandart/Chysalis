@@ -33,6 +33,9 @@ public record ToolPayload(int op, BlockPos pos, Vec3 hit, Direction face, Intera
     public static final int BEAM_PLACE = 50, BEAM_SET = 51, BEAM_PICK = 52, BEAM_BREAK = 53,
             BEAM_WRENCH = 54, BEAM_SYNC = 55;
 
+    // Bitcrusher (pos = the crusher): take blocks, take bits (state id), toggle (0 = make blocks, 1 = bits out), take input
+    public static final int CRUSHER_BLOCKS = 70, CRUSHER_BITS = 71, CRUSHER_TOGGLE = 72, CRUSHER_INPUT = 73;
+
     /** "I confirm these unusual blocks may be chiseled" (ints = block registry ids). */
     public static final int VOUCH = 60;
 
