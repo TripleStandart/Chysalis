@@ -47,6 +47,44 @@ public final class Brush {
     }
 
     /**
+     * Brush voxels without clipping to the block: packed {@link #pack} coordinates relative to the block of
+     * (cx, cy, cz), which may lie in the neighbouring blocks (free and sphere brushes near an edge). Column
+     * and layer brushes stay in the block.
+     */
+    public static int[] cells(int cx, int cy, int cz, int axis, int size, Shape shape) {
+        if (shape == Shape.COLUMN || shape == Shape.LAYER || shape == Shape.CUBE) {
+            int[] in = indices(cx, cy, cz, axis, size, shape);
+            int[] out = new int[in.length];
+            for (int i = 0; i < in.length; i++) out[i] = pack(Voxels.x(in[i]), Voxels.y(in[i]), Voxels.z(in[i]));
+            return out;
+        }
+        IntList out = new IntList(64);
+        if (shape == Shape.SPHERE) {
+            double r = size / 2.0;
+            int ri = (int) Math.ceil(r);
+            for (int dz = -ri; dz <= ri; dz++)
+                for (int dy = -ri; dy <= ri; dy++)
+                    for (int dx = -ri; dx <= ri; dx++)
+                        if (dx * dx + dy * dy + dz * dz <= r * r + 1e-9) out.add(pack(cx + dx, cy + dy, cz + dz));
+            return out.toArray();
+        }
+        int lx = cx - size / 2, ly = cy - size / 2, lz = cz - size / 2;
+        for (int z = lz; z < lz + size; z++)
+            for (int y = ly; y < ly + size; y++)
+                for (int x = lx; x < lx + size; x++) out.add(pack(x, y, z));
+        return out.toArray();
+    }
+
+    /** Packs voxel coordinates in -16..47 (this block and its neighbours). */
+    public static int pack(int x, int y, int z) {
+        return (x + 16) | ((y + 16) << 6) | ((z + 16) << 12);
+    }
+
+    public static int px(int p) { return (p & 63) - 16; }
+    public static int py(int p) { return ((p >> 6) & 63) - 16; }
+    public static int pz(int p) { return ((p >> 12) & 63) - 16; }
+
+    /**
      * @param axis axis of the clicked face normal (0 = X, 1 = Y, 2 = Z)
      */
     public static int[] indices(int cx, int cy, int cz, int axis, int size, Shape shape) {

@@ -65,6 +65,11 @@ public final class ChiselMesh {
     }
 
     public static ChiselMesh build(VoxelGrid<BlockState> grid, BlockAndTintGetter level, BlockPos pos) {
+        return build(grid, level, pos, BakedShape.neighbours(grid, level, pos));
+    }
+
+    /** nb: neighbours in FaceMesher order (VoxelGrid or BlockState), for glass seams and joined frames; may be null. */
+    public static ChiselMesh build(VoxelGrid<BlockState> grid, BlockAndTintGetter level, BlockPos pos, Object[] nb) {
         List<BlockState> palette = grid.palette();
         int n = palette.size();
         MaterialAppearance[] app = new MaterialAppearance[n + 1];
@@ -80,7 +85,7 @@ public final class ChiselMesh {
         Map<RenderType, Builder> builders = new LinkedHashMap<>();
         float[][] corner = new float[4][3];
         float[][] ab = new float[4][2];
-        for (FaceMesher.Face f : FaceMesher.faces(grid.raw(), see, framed, null, dev.chysalis.client.ClientBrush.glassFrames == 3)) {
+        for (FaceMesher.Face f : FaceMesher.faces(grid.raw(), see, framed, BakedShape.edge(grid, nb), dev.chysalis.client.ClientBrush.glassFrames == 3)) {
             MaterialAppearance a = app[f.material()];
             List<MaterialAppearance.Layer> layers = a.faces[f.dir()];
             if (layers.isEmpty()) continue;

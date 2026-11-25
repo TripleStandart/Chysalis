@@ -193,6 +193,7 @@ public final class ClientInput {
             else if (item instanceof BeamToolItem) openTool(h, new BeamScreen(h));
             else if (item instanceof BlueprintItem) openBlueprintPanel(p, h, ClientAim.blockHit());
             else if (item instanceof WrenchItem) openTool(h, new WrenchScreen());
+            else if (item instanceof dev.chysalis.item.WandItem) openTool(h, new WandScreen());
             else continue;
             return;
         }
@@ -346,7 +347,7 @@ public final class ClientInput {
         boolean sneak = player.isShiftKeyDown(), aux = ClientCompat.aux1();
         boolean ours = item instanceof ChiselItem || item instanceof BitItem || item instanceof BitBagItem
                 || item instanceof WrenchItem || item instanceof BlockShaperItem || item instanceof StampItem
-                || item instanceof BlueprintItem || item instanceof BeamToolItem;
+                || item instanceof BlueprintItem || item instanceof BeamToolItem || item instanceof dev.chysalis.item.WandItem;
         if (!ours) return InteractionResult.PASS;
         boolean toolTarget = state.getBlock() instanceof dev.chysalis.api.ToolTarget t && t.acceptsChysalisTools(state, level, pos, hit);
         if (!sneak && !toolTarget && ChiselRules.isInteractive(state)) return InteractionResult.PASS; // doors, chests, ... keep working
@@ -355,6 +356,7 @@ public final class ClientInput {
             if (sneak) openTool(hand, new BrushScreen());
             else if (aux) PadScreen.openAtCrosshair();
             else if (ChiselRules.isChiseled(state) && level.getBlockEntity(pos) instanceof ChiseledBlockEntity) send(hit, Action.RESTORE, hand);
+            else if (!state.isAir() && ChiselRules.whyNot(level, pos, state, true) == null) send(hit, Action.RESTORE, hand); // grow a plain block
             else return InteractionResult.PASS;
         } else if (item instanceof BitItem) {
             if (aux) {
@@ -372,6 +374,12 @@ public final class ClientInput {
             else if (ClientTools.wrenchMode == ClientTools.WrenchMode.MOVE) wrenchMove(hit, hand, sneak, 1);
             else if (inSelection(pos)) wrenchRegion(hit, hand, 1, sneak);
             else send(hit, sneak ? Action.MIRROR : Action.ROTATE, hand);
+        } else if (item instanceof dev.chysalis.item.WandItem) {
+            if (sneak) openTool(hand, new WandScreen());
+            else {
+                ToolAnimations.play(Kind.STAMP_PRESS, hand);
+                tool(ToolPayload.WAND, hit, hand, ClientTools.wandMode, ClientBrush.size);
+            }
         } else if (item instanceof BlockShaperItem) {
             openTool(hand, new ShaperScreen());
         } else if (item instanceof StampItem) {
@@ -409,6 +417,8 @@ public final class ClientInput {
             else return InteractionResult.PASS;
         } else if (item instanceof BlockShaperItem) {
             openTool(hand, new ShaperScreen());
+        } else if (item instanceof dev.chysalis.item.WandItem) {
+            openTool(hand, new WandScreen());
         } else if (item instanceof StampItem) {
             openTool(hand, new StampScreen(hand));
         } else if (item instanceof BlueprintItem) {

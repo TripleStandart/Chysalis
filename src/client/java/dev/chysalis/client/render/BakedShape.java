@@ -47,6 +47,8 @@ public final class BakedShape {
     private final List<BlockState> materials;
     /** Appearances used, to detect a resource reload (a new baked model makes them stale). */
     private final MaterialAppearance[] used;
+    /** Voxels of a chiseled shape (for the shading of carved faces), null for smooth shapes. */
+    private byte[] occupancy;
 
     private BakedShape(Builder b, List<BlockState> materials, MaterialAppearance[] used) {
         this.count = b.n;
@@ -77,19 +79,23 @@ public final class BakedShape {
         CACHE.clear();
     }
 
+    /** Neighbour render data (VoxelGrid) or block states in FaceMesher order, or null if no glass is involved. */
+    static Object[] neighbours(VoxelGrid<BlockState> grid, BlockAndTintGetter level, BlockPos pos) {
+        if (!hasSeeThrough(grid)) return null;
+        Object[] nb = new Object[6];
+        for (int d = 0; d < 6; d++) {
+            BlockPos np = pos.relative(DIRS[d]);
+            Object rd = level.getBlockEntityRenderData(np);
+            nb[d] = rd instanceof VoxelGrid<?> ? rd : level.getBlockState(np);
+        }
+        return nb;
+    }
+
     static BakedShape of(VoxelGrid<BlockState> grid, BlockAndTintGetter level, BlockPos pos) {
         // connected glass frames depend on the neighbours: they become part of the cache key
-        Object[] nb = null;
+        Object[] nb = neighbours(grid, level, pos);
         Object key = grid;
-        if (hasSeeThrough(grid)) {
-            nb = new Object[6];
-            for (int d = 0; d < 6; d++) {
-                BlockPos np = pos.relative(DIRS[d]);
-                Object rd = level.getBlockEntityRenderData(np);
-                nb[d] = rd instanceof VoxelGrid<?> ? rd : level.getBlockState(np);
-            }
-            key = java.util.Arrays.asList(grid, nb[0], nb[1], nb[2], nb[3], nb[4], nb[5]);
-        }
+        if (nb != null) key = java.util.Arrays.asList(grid, nb[0], nb[1], nb[2], nb[3], nb[4], nb[5]);
         SoftReference<BakedShape> ref = CACHE.get(key);
         BakedShape s = ref == null ? null : ref.get();
         if (s != null && s.fresh(level, pos)) return s;
@@ -221,7 +227,9 @@ public final class BakedShape {
                 b.quad(corner, ab, flip, layer, color, f.dir(), f.material(), rc);
             }
         }
-        return new BakedShape(b, palette, track);
+        BakedShape shape = new BakedShape(b, palette, track);
+        shape.occupancy = grid.raw().clone();
+        return shape;
     }
 
     private static BakedShape buildShaped(ShapedBlockEntity.Data d, BlockAndTintGetter level, BlockPos pos) {
@@ -334,9 +342,11 @@ public final class BakedShape {
             if (ti >= 0) c = ChiselMesh.mul(c, tintOf(tints, material[q], ti, level, pos));
             int pb = q * 12, ub = q * 8;
             for (int k = 0; k < 4; k++) {
-                e.pos(k, verts[pb + k * 3], verts[pb + k * 3 + 1], verts[pb + k * 3 + 2]);
+                float x = verts[pb + k * 3], y = verts[pb + k * 3 + 1], z = verts[pb + k * 3 + 2];
+                e.pos(k, x, y, z);
                 e.uv(k, uv[ub + k * 2], uv[ub + k * 2 + 1]);
-                e.color(k, c);
+                // carved faces: shadow in corners and along walls from the block's own bits (voxel AO)
+                e.color(k, boundary || occupancy == null ? c : ChiselMesh.mul(c, shadow(d, x, y, z)));
             }
             e.nominalFace(DIRS[d]);
             // on the block boundary: lit from the block in front, like the faces of a normal block
@@ -348,6 +358,31 @@ public final class BakedShape {
             if (layer[q] != null) e.chunkLayer(layer[q]);
             e.emit();
         }
+    }
+
+    /** Brightness of the corner of a carved face (grey ARGB): fewer open voxels around it in front = darker. */
+    private static final int[] SHADOW = {0xFFFFFFFF, 0xFFD9D9D9, 0xFFB8B8B8, 0xFF9C9C9C};
+
+    private int shadow(int d, float x, float y, float z) {
+        int axis = FaceMesher.AXIS[d];
+        int ua = FaceMesher.PLANE[axis][0], va = FaceMesher.PLANE[axis][1];
+        int[] p = {Math.round(x * 16), Math.round(y * 16), Math.round(z * 16)};
+        int front = FaceMesher.NORMALS[d][axis] > 0 ? p[axis] : p[axis] - 1;
+        if (front < 0 || front > 15) return SHADOW[0];
+        int a = p[ua], b = p[va];
+        int[] c = new int[3];
+        c[axis] = front;
+        int filled = 0;
+        for (int du = -1; du <= 0; du++) {
+            for (int dv = -1; dv <= 0; dv++) {
+                int u = a + du, v = b + dv;
+                if (u < 0 || v < 0 || u > 15 || v > 15) continue;
+                c[ua] = u;
+                c[va] = v;
+                if (occupancy[Voxels.index(c[0], c[1], c[2])] != 0) filled++;
+            }
+        }
+        return SHADOW[Math.min(3, filled)];
     }
 
     private int tintOf(int[][] tints, int mat, int ti, BlockAndTintGetter level, BlockPos pos) {

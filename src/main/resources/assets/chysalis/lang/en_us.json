@@ -406,5 +406,20 @@
   "chysalis.wrench.step_label": "Move step",
   "chysalis.wrench.clear": "Clear box",
   "chysalis.wrench.sel_none": "No box: the wrench works on the clicked block. Sprint + right-click two corners to pick a box.",
-  "chysalis.wrench.sel_one": "One corner picked: sprint + right-click the opposite corner."
+  "chysalis.wrench.sel_one": "One corner picked: sprint + right-click the opposite corner.",
+  "item.chysalis.wand": "Chysalis Wand",
+  "item.chysalis.wand.tip1": "Right-click a face: extrude (green outlines show what changes)",
+  "item.chysalis.wand.tip2": "Sneak + right-click or the options key: choose the mode",
+  "item.chysalis.wand.tip3": "Copies keep their materials and grow across block borders",
+  "item.chysalis.wand.tip4": "Paid with bits, all or nothing",
+  "chysalis.wand.mode.blocks": "Blocks: copy",
+  "chysalis.wand.mode.mirror": "Blocks: mirror",
+  "chysalis.wand.mode.surface": "Bits: surface",
+  "chysalis.wand.mode.thicken": "Bits: thicken",
+  "chysalis.wand.mode.blocks.tip": "Every block of the clicked wall (connected, same kind: chiseled blocks, or blocks of the clicked type) gets a copy of itself in front of it, so the pattern continues. Only into open space.",
+  "chysalis.wand.mode.mirror.tip": "Like copy, but each new block is mirrored across the clicked face, so patterns become symmetric.",
+  "chysalis.wand.mode.surface.tip": "The connected surface of bits facing you grows by one bit, each bit taking the material under it, across block borders. Bits never overwrite bits.",
+  "chysalis.wand.mode.thicken.tip": "The clicked block's whole surface on this side grows by the chisel size (%s bits now), into the next block if needed, each column in its own material.",
+  "chysalis.msg.wand_nothing": "Nothing to extrude here",
+  "chysalis.msg.not_enough_bits": "Not enough bits: this needs %s %s, you have %s. Nothing was placed."
 }

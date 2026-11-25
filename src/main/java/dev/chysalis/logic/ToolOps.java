@@ -76,6 +76,11 @@ public final class ToolOps {
                     }
                 }
             }
+            case ToolPayload.WAND -> {
+                if (!(player.getItemInHand(p.hand()).getItem() instanceof dev.chysalis.item.WandItem) || !near(player, p.pos(), 8)) break;
+                int[] v = ChiselOps.insideVoxel(p.pos(), p.hit(), p.face());
+                WandOps.use(player, level, p.pos(), v, p.face(), Math.floorMod(p.arg(0, 0), WandOps.MODES), p.arg(1, 1));
+            }
             case ToolPayload.WRENCH_MOVE, ToolPayload.WRENCH_REGION -> {
                 if (!(player.getItemInHand(p.hand()).getItem() instanceof dev.chysalis.item.WrenchItem) || !near(player, p.pos(), 8)) break;
                 int base = p.op() == ToolPayload.WRENCH_MOVE ? 3 : 3;

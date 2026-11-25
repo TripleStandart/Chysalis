@@ -14,6 +14,8 @@ public final class ClientTools {
     public enum WrenchMode { TURN, MOVE }
     public static WrenchMode wrenchMode = WrenchMode.TURN;
     public static int wrenchStep = 1;
+    /** Chysalis Wand mode (WandOps.BLOCKS ...). */
+    public static int wandMode = 0;
     public static net.minecraft.core.BlockPos selA, selB;
 
     /** The selection's corners as payload ints (empty if there is no complete box). */

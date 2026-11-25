@@ -89,6 +89,7 @@ public final class WorldOverlays {
         }
         try {
             selection(level, collector, ps, cam);
+            wand(level, collector, ps, cam);
         } catch (RuntimeException ex) {
             // never take the frame down
         }
@@ -96,6 +97,40 @@ public final class WorldOverlays {
             previews(mc, level, tl, collector, ps, cam);
         } catch (RuntimeException ex) {
             // a preview must never take the frame down
+        }
+    }
+
+    private static Object wandKey;
+    private static dev.chysalis.api.client.ChysalisRender.Mesh wandMesh;
+    private static BlockPos wandOrigin;
+
+    /** Chysalis Wand: outlines the blocks the wand would change (green), recomputed when the aim changes. */
+    private static void wand(ClientLevel level, SubmitNodeCollector collector, PoseStack ps, Vec3 cam) {
+        var player = Minecraft.getInstance().player;
+        if (player == null) return;
+        boolean wand = false;
+        for (InteractionHand h : InteractionHand.values()) wand |= player.getItemInHand(h).getItem() instanceof dev.chysalis.item.WandItem;
+        if (!wand) return;
+        var hit = dev.chysalis.client.ClientAim.blockHit();
+        if (hit == null) return;
+        int[] v = dev.chysalis.logic.ChiselOps.insideVoxel(hit.getBlockPos(), hit.getLocation(), hit.getDirection());
+        Object key = java.util.List.of(hit.getBlockPos(), v[0], v[1], v[2], hit.getDirection(), dev.chysalis.client.ClientTools.wandMode,
+                dev.chysalis.client.ClientBrush.size, level.getGameTime() / 20);
+        if (!key.equals(wandKey)) {
+            wandKey = key;
+            var plan = dev.chysalis.logic.WandOps.plan(level, hit.getBlockPos(), v, hit.getDirection(),
+                    dev.chysalis.client.ClientTools.wandMode, dev.chysalis.client.ClientBrush.size);
+            java.util.List<dev.chysalis.api.client.ChysalisRender.Box> boxes = new java.util.ArrayList<>();
+            wandOrigin = hit.getBlockPos();
+            for (BlockPos bp : plan.grids().keySet()) {
+                if (boxes.size() >= 256) break;
+                double x = bp.getX() - wandOrigin.getX(), y = bp.getY() - wandOrigin.getY(), z = bp.getZ() - wandOrigin.getZ();
+                boxes.add(new dev.chysalis.api.client.ChysalisRender.Box(x + 0.01, y + 0.01, z + 0.01, x + 0.99, y + 0.99, z + 0.99, 0xC060FF60));
+            }
+            wandMesh = boxes.isEmpty() ? null : dev.chysalis.api.client.ChysalisRender.outline(dev.chysalis.api.client.ChysalisRender.view(level), boxes, 0.012f);
+        }
+        if (wandMesh != null) {
+            dev.chysalis.api.client.ChysalisRender.submitAt(wandMesh, collector, ps, cam, wandOrigin.getX(), wandOrigin.getY(), wandOrigin.getZ(), FULL_BRIGHT);
         }
     }
 

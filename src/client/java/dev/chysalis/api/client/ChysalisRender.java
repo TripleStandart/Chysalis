@@ -61,6 +61,17 @@ public final class ChysalisRender {
         return new Mesh(RenderApiImpl.mesh(grid, view, pos));
     }
 
+    /**
+     * Like {@link #mesh(VoxelGrid, BlockAndTintGetter, BlockPos)}, but the neighbours (for glass seams and
+     * joined glass frames) come from the map instead of the world: grids in the same space as {@code grid}
+     * (e.g. the other half of a door while it swings). Directions not in the map count as air.
+     * @since 0.3.9
+     */
+    public static Mesh mesh(VoxelGrid<BlockState> grid, BlockAndTintGetter view, BlockPos pos,
+                            java.util.Map<net.minecraft.core.Direction, VoxelGrid<BlockState>> neighbours) {
+        return new Mesh(RenderApiImpl.mesh(grid, view, pos, neighbours));
+    }
+
     /** An outline box (block units) for {@link #outline}. argb: colour with alpha. */
     public record Box(double x0, double y0, double z0, double x1, double y1, double z1, int argb) {}
 
