@@ -10,6 +10,7 @@ import net.minecraft.client.renderer.blockentity.BlockEntityRenderers;
 public final class ChysalisClient implements ClientModInitializer {
     @Override
     public void onInitializeClient() {
+        net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientTickEvents.END_CLIENT_TICK.register(mc -> dev.chysalis.logic.HeightmapFix.runClient());
         dev.chysalis.block.BitcrusherBlock.openScreen = pos -> ClientCompat.openScreen(new CrusherScreen(pos));
         dev.chysalis.block.BitVaultBlock.openScreen = pos -> ClientCompat.openScreen(new VaultScreen(pos));
         ClientBrush.load();

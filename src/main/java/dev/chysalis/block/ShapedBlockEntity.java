@@ -29,6 +29,12 @@ import net.minecraft.world.phys.shapes.VoxelShape;
  * upside down). Collision follows the shape sampled at half-voxel-pairs (8 x 8 x 8).
  */
 public class ShapedBlockEntity extends BlockEntity {
+    @Override
+    public void setLevel(net.minecraft.world.level.Level level) {
+        super.setLevel(level);
+        dev.chysalis.logic.HeightmapFix.queue(level, worldPosition); // old heightmaps let rain through
+    }
+
     private static final String KEY = "chysalis_shaped";
 
     public record Data(BlockState material, String shape, int turn, boolean flip) {

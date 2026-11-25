@@ -192,9 +192,58 @@ public final class ClientInput {
             else if (item instanceof StampItem) openTool(h, new StampScreen(h));
             else if (item instanceof BeamToolItem) openTool(h, new BeamScreen(h));
             else if (item instanceof BlueprintItem) openBlueprintPanel(p, h, ClientAim.blockHit());
+            else if (item instanceof WrenchItem) openTool(h, new WrenchScreen());
             else continue;
             return;
         }
+    }
+
+    // ---- wrench box selection, move and turn
+
+    private static boolean inSelection(BlockPos pos) {
+        if (ClientTools.selA == null) return false;
+        BlockPos b = ClientTools.selB != null ? ClientTools.selB : ClientTools.selA;
+        return net.minecraft.world.level.levelgen.structure.BoundingBox.fromCorners(ClientTools.selA, b).isInside(pos);
+    }
+
+    private static void selectCorner(BlockPos pos) {
+        if (ClientTools.selA == null || ClientTools.selB != null) {
+            ClientTools.selA = pos.immutable();
+            ClientTools.selB = null;
+            flash("chysalis.msg.sel_first");
+            return;
+        }
+        ClientTools.selB = pos.immutable();
+        var box = net.minecraft.world.level.levelgen.structure.BoundingBox.fromCorners(ClientTools.selA, ClientTools.selB);
+        int lim = dev.chysalis.config.ChysalisConfig.wrenchMaxBlocks;
+        if (box.getXSpan() > lim || box.getYSpan() > lim || box.getZSpan() > lim) {
+            flash("chysalis.msg.region_too_big", lim);
+        } else {
+            flash("chysalis.msg.sel_box", box.getXSpan(), box.getYSpan(), box.getZSpan());
+        }
+    }
+
+    private static int[] withSelection(BlockPos clicked, int... args) {
+        if (!inSelection(clicked)) return args;
+        int[] sel = ClientTools.selection();
+        int[] out = java.util.Arrays.copyOf(args, args.length + sel.length);
+        System.arraycopy(sel, 0, out, args.length, sel.length);
+        return out;
+    }
+
+    /** sign 1: push away from you (into the clicked face), -1: pull towards you. Sneak: a whole block. */
+    private static void wrenchMove(BlockHitResult hit, InteractionHand hand, boolean sneak, int sign) {
+        Direction f = hit.getDirection();
+        int step = (sneak ? 16 : ClientTools.wrenchStep) * -sign;
+        ToolAnimations.play(sign > 0 ? Kind.WRENCH_TURN : Kind.WRENCH_BACK, hand);
+        ClientPlayNetworking.send(ToolPayload.at(ToolPayload.WRENCH_MOVE, hit.getBlockPos(), hit.getLocation(), hit.getDirection(), hand,
+                withSelection(hit.getBlockPos(), f.getStepX() * step, f.getStepY() * step, f.getStepZ() * step)));
+    }
+
+    private static void wrenchRegion(BlockHitResult hit, InteractionHand hand, int times, boolean mirror) {
+        ToolAnimations.play(mirror ? Kind.WRENCH_FLIP : times == 1 ? Kind.WRENCH_TURN : Kind.WRENCH_BACK, hand);
+        ClientPlayNetworking.send(ToolPayload.at(ToolPayload.WRENCH_REGION, hit.getBlockPos(), hit.getLocation(), hit.getDirection(), hand,
+                withSelection(hit.getBlockPos(), hit.getDirection().getAxis().ordinal(), times, mirror ? 1 : 0)));
     }
 
     /** Opens a tool's menu with the inspect animation (the tool is lifted and looked at behind the menu). */
@@ -233,6 +282,13 @@ public final class ClientInput {
             if (hit == null) return;
             if (isBeam(player.level(), hit.getBlockPos())) {
                 tool(ToolPayload.BEAM_WRENCH, hit, hand, aux ? -4 : -1, 0);
+            } else if (aux) {
+                ClientTools.selA = ClientTools.selB = null;
+                flash("chysalis.msg.sel_cleared");
+            } else if (ClientTools.wrenchMode == ClientTools.WrenchMode.MOVE) {
+                wrenchMove(hit, hand, player.isShiftKeyDown(), -1);
+            } else if (inSelection(hit.getBlockPos())) {
+                wrenchRegion(hit, hand, 3, false);
             } else {
                 send(hit, Action.ROTATE_BACK, hand);
             }
@@ -312,6 +368,9 @@ public final class ClientInput {
             else send(hit, Action.PLACE, hand);
         } else if (item instanceof WrenchItem) {
             if (isBeam(level, pos)) tool(ToolPayload.BEAM_WRENCH, hit, hand, aux ? 4 : 1, sneak ? 1 : 0);
+            else if (aux) selectCorner(pos);
+            else if (ClientTools.wrenchMode == ClientTools.WrenchMode.MOVE) wrenchMove(hit, hand, sneak, 1);
+            else if (inSelection(pos)) wrenchRegion(hit, hand, 1, sneak);
             else send(hit, sneak ? Action.MIRROR : Action.ROTATE, hand);
         } else if (item instanceof BlockShaperItem) {
             openTool(hand, new ShaperScreen());

@@ -18,6 +18,6 @@ public class WrenchItem extends Item {
     @Override
     public void appendHoverText(ItemStack stack, TooltipContext context, TooltipDisplay display,
                                 Consumer<Component> tooltip, TooltipFlag flag) {
-        Tips.lines("wrench", 5, tooltip);
+        Tips.lines("wrench", 8, tooltip);
     }
 }

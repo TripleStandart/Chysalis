@@ -76,6 +76,28 @@ public final class ToolOps {
                     }
                 }
             }
+            case ToolPayload.WRENCH_MOVE, ToolPayload.WRENCH_REGION -> {
+                if (!(player.getItemInHand(p.hand()).getItem() instanceof dev.chysalis.item.WrenchItem) || !near(player, p.pos(), 8)) break;
+                int base = p.op() == ToolPayload.WRENCH_MOVE ? 3 : 3;
+                BlockPos a = p.pos(), b = p.pos();
+                if (p.ints().length >= base + 6) {
+                    BlockPos ca = new BlockPos(p.ints()[base], p.ints()[base + 1], p.ints()[base + 2]);
+                    BlockPos cb = new BlockPos(p.ints()[base + 3], p.ints()[base + 4], p.ints()[base + 5]);
+                    net.minecraft.world.level.levelgen.structure.BoundingBox box = net.minecraft.world.level.levelgen.structure.BoundingBox.fromCorners(ca, cb);
+                    if (box.isInside(p.pos())) {
+                        a = ca;
+                        b = cb;
+                    }
+                }
+                int lim = 16 * dev.chysalis.config.ChysalisConfig.wrenchMaxBlocks;
+                if (p.op() == ToolPayload.WRENCH_MOVE) {
+                    int dx = Math.max(-lim, Math.min(lim, p.arg(0, 0))), dy = Math.max(-lim, Math.min(lim, p.arg(1, 0))),
+                            dz = Math.max(-lim, Math.min(lim, p.arg(2, 0)));
+                    RegionOps.move(player, level, a, b, dx, dy, dz);
+                } else {
+                    RegionOps.turn(player, level, a, b, Math.floorMod(p.arg(0, 1), 3), p.arg(1, 1), p.arg(2, 0) != 0);
+                }
+            }
             case ToolPayload.SHAPE -> {
                 if (stack.getItem() instanceof BlockShaperItem && aimed(player, level, p)) shape(player, level, p, stack);
             }

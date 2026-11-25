@@ -88,10 +88,39 @@ public final class WorldOverlays {
             draw(collector, ps, cam, a[0], a[1], a[2], ClientBeams.mesh(b, tl), light);
         }
         try {
+            selection(level, collector, ps, cam);
+        } catch (RuntimeException ex) {
+            // never take the frame down
+        }
+        try {
             previews(mc, level, tl, collector, ps, cam);
         } catch (RuntimeException ex) {
             // a preview must never take the frame down
         }
+    }
+
+    private static Object selKey;
+    private static dev.chysalis.api.client.ChysalisRender.Mesh selMesh;
+
+    /** The wrench's box selection: a cyan frame (shown while a wrench is in hand). */
+    private static void selection(ClientLevel level, SubmitNodeCollector collector, PoseStack ps, Vec3 cam) {
+        var a = dev.chysalis.client.ClientTools.selA;
+        var player = Minecraft.getInstance().player;
+        if (a == null || player == null) return;
+        boolean wrench = false;
+        for (InteractionHand h : InteractionHand.values()) wrench |= player.getItemInHand(h).getItem() instanceof dev.chysalis.item.WrenchItem;
+        if (!wrench) return;
+        var b = dev.chysalis.client.ClientTools.selB != null ? dev.chysalis.client.ClientTools.selB : a;
+        var box = net.minecraft.world.level.levelgen.structure.BoundingBox.fromCorners(a, b);
+        Object key = java.util.List.of(box.getXSpan(), box.getYSpan(), box.getZSpan(), dev.chysalis.client.ClientTools.selB != null);
+        if (!key.equals(selKey) || selMesh == null) {
+            int color = dev.chysalis.client.ClientTools.selB != null ? 0xE040E0FF : 0xC0FFFFFF;
+            selMesh = dev.chysalis.api.client.ChysalisRender.outline(dev.chysalis.api.client.ChysalisRender.view(level),
+                    java.util.List.of(new dev.chysalis.api.client.ChysalisRender.Box(-0.002, -0.002, -0.002,
+                            box.getXSpan() + 0.002, box.getYSpan() + 0.002, box.getZSpan() + 0.002, color)), 0.02f);
+            selKey = key;
+        }
+        dev.chysalis.api.client.ChysalisRender.submitAt(selMesh, collector, ps, cam, box.minX(), box.minY(), box.minZ(), FULL_BRIGHT);
     }
 
     private static void draw(SubmitNodeCollector collector, PoseStack ps, Vec3 cam, double ox, double oy, double oz,
