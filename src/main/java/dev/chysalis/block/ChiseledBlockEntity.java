@@ -29,7 +29,8 @@ public class ChiseledBlockEntity extends BlockEntity {
     @Override
     public void setLevel(net.minecraft.world.level.Level level) {
         super.setLevel(level);
-        dev.chysalis.logic.HeightmapFix.queue(level, worldPosition); // old heightmaps let rain through
+        // old heightmaps let rain through; recipe blocks are newer than that fix (and thousands load per chunk)
+        if (recipe == null) dev.chysalis.logic.HeightmapFix.queue(level, worldPosition);
     }
 
     private static final String KEY = "chysalis";
