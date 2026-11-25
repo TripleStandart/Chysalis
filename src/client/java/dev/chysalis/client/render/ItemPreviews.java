@@ -269,7 +269,7 @@ public final class ItemPreviews {
                 }
                 case SHAPED -> {
                     ShapedData d = (ShapedData) arg;
-                    yield ShapedMesh.build(new ShapedBlockEntity.Data(d.material(), d.shape(), 0, false), tg, BlockPos.ZERO);
+                    yield ShapedMesh.build(new ShapedBlockEntity.Data(d.material(), d.shape(), 0, false, d.rough(), 12345), tg, BlockPos.ZERO);
                 }
                 case BIT -> ChiselMesh.build(cube((BlockState) arg, 4, 11), tg, BlockPos.ZERO).groups();
                 default -> ChiselMesh.build(VoxelGrid.filled((BlockState) arg), tg, BlockPos.ZERO).groups();

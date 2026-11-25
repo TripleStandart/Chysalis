@@ -440,5 +440,6 @@
   "chysalis.skill.tool.wand": "Chysalis Wand",
   "chysalis.skill.tool.wrench": "Wrench",
   "chysalis.skill.tool.beam": "Beam Tool",
-  "chysalis.skill.tool.blueprint": "Blueprint"
+  "chysalis.skill.tool.blueprint": "Blueprint",
+  "chysalis.shaped.rough": "Imperfect: made with %s%% natural chiseling"
 }

@@ -149,5 +149,6 @@
   "chysalis.skill.tool.wand": "den Chysalis-Zauberstab",
   "chysalis.skill.tool.wrench": "den Schraubenschlüssel",
   "chysalis.skill.tool.beam": "das Balkenwerkzeug",
-  "chysalis.skill.tool.blueprint": "die Blaupause"
+  "chysalis.skill.tool.blueprint": "die Blaupause",
+  "chysalis.shaped.rough": "Unvollkommen: mit %s %% natürlichem Meißeln gemacht"
 }
