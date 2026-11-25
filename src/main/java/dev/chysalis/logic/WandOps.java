@@ -127,6 +127,7 @@ public final class WandOps {
             if (target == null || target.filledCount() > 0) continue; // only into open space
             byte[] raw = mirror ? VoxelTransforms.mirror(src.raw(), ChiselOps.axisOf(face)) : src.raw();
             VoxelGrid<BlockState> copy = VoxelGrid.of(src.palette(), raw.clone());
+            if (Natural.active()) roughen(copy);
             int[] counts = copy.counts();
             for (int m = 1; m < counts.length; m++) {
                 if (counts[m] > 0) cost.merge(copy.palette().get(m - 1), counts[m], Integer::sum);
@@ -200,6 +201,7 @@ public final class WandOps {
                 if (g == null) break; // a block bits can't share stops this column
                 int idx = Voxels.index(Math.floorMod(x, 16), Math.floorMod(y, 16), Math.floorMod(z, 16));
                 if (!g.isEmpty(idx)) break; // never overwrite
+                if (Natural.active() && Natural.skipFlat(k == 1 ? 0.15 : 0.3)) break; // unsteady: uneven layers
                 int mi = g.materialIndex(m);
                 if (mi < 0) break;
                 g.set(idx, mi);
@@ -209,6 +211,23 @@ public final class WandOps {
             }
         }
         return added;
+    }
+
+    /** Natural chiseling: a copy loses some voxels on its outside (the more exposed, the likelier). */
+    static void roughen(VoxelGrid<BlockState> g) {
+        byte[] raw = g.raw();
+        java.util.List<Integer> gone = new java.util.ArrayList<>();
+        for (int i = 0; i < Voxels.SIZE; i++) {
+            if (raw[i] == 0) continue;
+            int x = Voxels.x(i), y = Voxels.y(i), z = Voxels.z(i), open = 0;
+            int[][] n = {{1, 0, 0}, {-1, 0, 0}, {0, 1, 0}, {0, -1, 0}, {0, 0, 1}, {0, 0, -1}};
+            for (int[] d : n) {
+                int a = x + d[0], b = y + d[1], c = z + d[2];
+                if (!Voxels.inside(a, b, c) || raw[Voxels.index(a, b, c)] == 0) open++;
+            }
+            if (open > 0 && Natural.skip(Math.min(1, open / 3.0))) gone.add(i);
+        }
+        for (int i : gone) g.set(i, 0);
     }
 
     /** True if the voxel holds bits of a chiseled / chiselable block (not a foreign block). */

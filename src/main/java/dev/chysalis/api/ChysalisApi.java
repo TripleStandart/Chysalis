@@ -213,6 +213,26 @@ public final class ChysalisApi {
         BIT_SOURCES.put(item.asItem(), bits);
     }
 
+    /**
+     * Adds a stage source for {@code config/chysalis-skills.json}: stage names written {@code prefix:name}
+     * are asked here (server side). Built in: {@code tag:}, {@code advancement:}, {@code hs:} (History Stages).
+     * @since 0.4.0
+     */
+    public static void registerStageProvider(String prefix,
+                                             java.util.function.BiPredicate<net.minecraft.server.level.ServerPlayer, String> hasStage) {
+        dev.chysalis.logic.Skills.registerProvider(prefix, hasStage);
+    }
+
+    /**
+     * Natural chiseling intensity (0-100) the player's next action with this tool would use; tool keys:
+     * chisel, bits, shaper, stamp, wand, wrench, beam, blueprint. 0 for unknown tools.
+     * @since 0.4.0
+     */
+    public static int naturalIntensity(net.minecraft.server.level.ServerPlayer player, String tool) {
+        for (var t : dev.chysalis.logic.Skills.Tool.values()) if (t.key().equals(tool)) return dev.chysalis.logic.Skills.natural(player, t);
+        return 0;
+    }
+
     private static final java.util.List<WrenchHandler> WRENCH_HANDLERS = new java.util.concurrent.CopyOnWriteArrayList<>();
 
     /**

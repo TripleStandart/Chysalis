@@ -108,6 +108,8 @@ public final class ClientInput {
         ClientTickEvents.END_CLIENT_TICK.register(ClientInput::tick);
 
         ClientPlayNetworking.registerGlobalReceiver(BeamSyncPayload.TYPE, (payload, context) -> ClientBeams.set(payload.beams()));
+        ClientPlayNetworking.registerGlobalReceiver(dev.chysalis.net.SkillsPayload.TYPE, (payload, context) -> ClientSkills.receive(payload.json()));
+        net.fabricmc.fabric.api.client.networking.v1.ClientPlayConnectionEvents.DISCONNECT.register((h, c) -> ClientSkills.clear());
         ClientPlayNetworking.registerGlobalReceiver(ClientCommandPayload.TYPE, (payload, context) -> {
             if ("lie".equals(payload.what())) {
                 lieRequested = true;
@@ -269,11 +271,23 @@ public final class ClientInput {
 
         if (item instanceof ChiselItem) {
             if (sneak) {
-                ClientBrush.shape = ClientBrush.shape.next();
+                var sk = ClientSkills.of(dev.chysalis.logic.Skills.Tool.CHISEL);
+                Brush.Shape sh = ClientBrush.shape;
+                for (int i = 0; i < Brush.Shape.values().length; i++) {
+                    sh = sh.next();
+                    if (sk.shape(sh.name())) break;
+                }
+                ClientBrush.shape = sh;
                 ClientBrush.save();
                 ClientCompat.overlay(ClientBrush.summary());
             } else if (aux) {
-                ClientBrush.size = Brush.nextSize(ClientBrush.size);
+                var sk = ClientSkills.of(dev.chysalis.logic.Skills.Tool.CHISEL);
+                int sz = ClientBrush.size;
+                for (int i = 0; i < Brush.SIZES.length; i++) {
+                    sz = Brush.nextSize(sz);
+                    if (sk.size(sz)) break;
+                }
+                ClientBrush.size = sz;
                 ClientBrush.save();
                 ClientCompat.overlay(ClientBrush.summary());
             } else if (hit != null) {

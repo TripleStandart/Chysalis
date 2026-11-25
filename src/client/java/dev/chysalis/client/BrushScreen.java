@@ -44,11 +44,13 @@ public class BrushScreen extends Screen {
         for (int i = 0; i < shapes.length; i++) {
             Brush.Shape sh = shapes[i];
             String id = sh.name().toLowerCase(Locale.ROOT);
-            ringButton(72 - 36 * i, "shape_" + id, sh == ClientBrush.shape, ClientBrush.shapeName(sh), () -> ClientBrush.shape = sh);
+            ringButton(72 - 36 * i, "shape_" + id, sh == ClientBrush.shape, ClientBrush.shapeName(sh), () -> ClientBrush.shape = sh)
+                    .active = ClientSkills.of(tool()).shape(sh.name());
         }
         for (int i = 0; i < Brush.SIZES.length; i++) {
             int s = Brush.SIZES[i];
-            ringButton(108 + 36 * i, "size_" + s, s == ClientBrush.size, ClientBrush.sizeName(s), () -> ClientBrush.size = s);
+            ringButton(108 + 36 * i, "size_" + s, s == ClientBrush.size, ClientBrush.sizeName(s), () -> ClientBrush.size = s)
+                    .active = ClientSkills.of(tool()).size(s);
         }
 
         // Centre column, stacked inside the free circle within the ring:
@@ -88,6 +90,7 @@ public class BrushScreen extends Screen {
         addRenderableWidget(Button.builder(Component.translatable("chysalis.brush.done"), b -> onClose())
                 .bounds(cx + 1, rowY, half, 20)
                 .build());
+        addRenderableWidget(ClientSkills.naturalButton(tool(), 6, 6, 130, this::rebuildWidgets));
     }
 
     /** Half the width of a horizontal chord at distance dy from the centre of a circle of radius r. */
@@ -100,12 +103,27 @@ public class BrushScreen extends Screen {
         return new int[]{(int) Math.round(cx + ring * Math.cos(a)), (int) Math.round(cy - ring * Math.sin(a))};
     }
 
-    private void ringButton(double angleDeg, String sprite, boolean selected, Component label, Runnable select) {
+    /** Bits / bag in hand without a chisel: the Bits rules, else the Chisel's. */
+    private static dev.chysalis.logic.Skills.Tool tool() {
+        var p = net.minecraft.client.Minecraft.getInstance().player;
+        if (p != null) {
+            boolean chisel = false, bits = false;
+            for (var h : net.minecraft.world.InteractionHand.values()) {
+                var item = p.getItemInHand(h).getItem();
+                chisel |= item instanceof dev.chysalis.item.ChiselItem;
+                bits |= item instanceof dev.chysalis.item.BitItem || item instanceof dev.chysalis.item.BitBagItem;
+            }
+            if (bits && !chisel) return dev.chysalis.logic.Skills.Tool.BITS;
+        }
+        return dev.chysalis.logic.Skills.Tool.CHISEL;
+    }
+
+    private Button ringButton(double angleDeg, String sprite, boolean selected, Component label, Runnable select) {
         int[] p = ringPos(angleDeg);
         String base = "brush/" + sprite;
         String normal = base + (selected ? "_s" : "_n");
         String hover = base + (selected ? "_s" : "_h");
-        addRenderableWidget(ClientCompat.spriteButton(p[0] - btn / 2, p[1] - btn / 2, btn, btn, normal, hover, b -> {
+        return addRenderableWidget(ClientCompat.spriteButton(p[0] - btn / 2, p[1] - btn / 2, btn, btn, normal, hover, b -> {
             select.run();
             changed();
         }, label));

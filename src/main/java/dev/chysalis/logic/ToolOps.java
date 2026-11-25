@@ -46,8 +46,53 @@ public final class ToolOps {
 
     public static void handle(ServerPlayer player, ToolPayload p) {
         if (player.isSpectator()) return;
-        ServerLevel level = (ServerLevel) player.level();
         ItemStack stack = player.getItemInHand(p.hand());
+        Skills.Tool tool = null;
+        String mode = null, shape = null;
+        switch (p.op()) {
+            case ToolPayload.WAND -> {
+                tool = Skills.Tool.WAND;
+                mode = Skills.Tool.WAND.modes.get(Math.floorMod(p.arg(0, 0), WandOps.MODES));
+            }
+            case ToolPayload.WRENCH_MOVE -> { tool = Skills.Tool.WRENCH; mode = "move"; }
+            case ToolPayload.WRENCH_REGION -> { tool = Skills.Tool.WRENCH; mode = "box"; }
+            case ToolPayload.SHAPE -> {
+                tool = Skills.Tool.SHAPER;
+                mode = p.arg(1, 1) != 0 ? "smooth" : "stepped";
+                int idx = p.arg(0, 0);
+                if (idx >= 0 && idx < ShapeExpr.STEPPED_PAGE.size()) shape = ShapeExpr.STEPPED_PAGE.get(idx);
+            }
+            case ToolPayload.STAMP_COPY -> { tool = Skills.Tool.STAMP; mode = "copy"; }
+            case ToolPayload.STAMP_APPLY -> {
+                tool = Skills.Tool.STAMP;
+                mode = stack.getOrDefault(ModComponents.STAMP, StampData.EMPTY).reset() ? "reset" : "carve";
+            }
+            case ToolPayload.BP_COPY -> { tool = Skills.Tool.BLUEPRINT; mode = "copy"; }
+            case ToolPayload.BP_PLACE -> { tool = Skills.Tool.BLUEPRINT; mode = "place"; }
+            case ToolPayload.PAD_ADD -> {
+                tool = Skills.Tool.CHISEL;
+                mode = "pad";
+                shape = dev.chysalis.voxel.Brush.Shape.byId(p.arg(1, 0)).name();
+            }
+            case ToolPayload.SKILL_NATURAL -> {
+                Skills.choose(player, Skills.Tool.byIndex(p.arg(0, -1)), p.arg(1, -1));
+                return;
+            }
+            default -> {
+                if (stack.getItem() instanceof dev.chysalis.item.BeamToolItem) { tool = Skills.Tool.BEAM; mode = "place"; }
+            }
+        }
+        int natural = 0;
+        if (tool != null) {
+            if (!Skills.allow(player, tool, mode, shape)) return;
+            if (p.op() == ToolPayload.PAD_ADD && p.arg(2, 0) > 0 && !Skills.allow(player, tool, "extrude", null)) return;
+            natural = Skills.natural(player, tool);
+        }
+        Natural.run(natural, Skills.random(player), () -> dispatch(player, p, stack));
+    }
+
+    private static void dispatch(ServerPlayer player, ToolPayload p, ItemStack stack) {
+        ServerLevel level = (ServerLevel) player.level();
         switch (p.op()) {
             case ToolPayload.VOUCH -> {
                 for (int id : p.ints()) {
@@ -79,7 +124,12 @@ public final class ToolOps {
             case ToolPayload.WAND -> {
                 if (!(player.getItemInHand(p.hand()).getItem() instanceof dev.chysalis.item.WandItem) || !near(player, p.pos(), 8)) break;
                 int[] v = ChiselOps.insideVoxel(p.pos(), p.hit(), p.face());
-                WandOps.use(player, level, p.pos(), v, p.face(), Math.floorMod(p.arg(0, 0), WandOps.MODES), p.arg(1, 1));
+                int size = Skills.of(player, Skills.Tool.WAND).fitSize(p.arg(1, 1), dev.chysalis.voxel.Brush.SIZES);
+                if (size < 0) {
+                    flash(player, Component.translatable("chysalis.msg.skill_size"));
+                    break;
+                }
+                WandOps.use(player, level, p.pos(), v, p.face(), Math.floorMod(p.arg(0, 0), WandOps.MODES), size);
             }
             case ToolPayload.WRENCH_MOVE, ToolPayload.WRENCH_REGION -> {
                 if (!(player.getItemInHand(p.hand()).getItem() instanceof dev.chysalis.item.WrenchItem) || !near(player, p.pos(), 8)) break;
@@ -217,6 +267,7 @@ public final class ToolOps {
         }
         BlockState mat = src.main();
         int turn = ShapeExpr.turnFromYaw(player.getYRot());
+        if (Natural.skipFlat(0.35)) turn += player.getRandom().nextBoolean() ? 1 : -1; // unsteady: set down turned
         boolean flip = p.face() == Direction.DOWN;
         boolean smooth = smoothPage && shape.smooth();
         int target = ShapeTrade.targetCount(shape.id(), smooth, turn, flip);
@@ -237,6 +288,7 @@ public final class ToolOps {
             byte[] mask = ShapeExpr.oriented(shape, turn, flip, ChysalisConfig.shaperDetail);
             VoxelGrid<BlockState> grid = VoxelGrid.filled(mat);
             for (int i = 0; i < Voxels.SIZE; i++) if (mask[i] == 0) grid.set(i, 0);
+            if (Natural.active()) WandOps.roughen(grid);
             ChiselOps.write(level, pos, grid);
         }
         // bits: pay the missing part, or hand out what was cut away (plus any other materials of a mixed block)
@@ -349,7 +401,17 @@ public final class ToolOps {
             }
             Map<BlockState, Integer> counts = new LinkedHashMap<>();
             BlockState first = null;
+            java.util.Set<Integer> cut = new java.util.LinkedHashSet<>();
             for (int i : set) {
+                if (Natural.skipFlat(0.3)) continue; // unsteady: the pattern doesn't take everywhere
+                cut.add(i);
+                if (Natural.skipFlat(0.2)) { // ... and smudges next to it
+                    int[] o = Natural.wobble(p.face(), 2, 100, player.getRandom());
+                    int x = Voxels.x(i) + o[0], y = Voxels.y(i) + o[1], z = Voxels.z(i) + o[2];
+                    if (Voxels.inside(x, y, z)) cut.add(Voxels.index(x, y, z));
+                }
+            }
+            for (int i : cut) {
                 BlockState m = g.material(i);
                 if (m == null) continue;
                 if (first == null) first = m;
@@ -366,6 +428,11 @@ public final class ToolOps {
             if (plan[0].length == 0) {
                 flash(player, Component.translatable("chysalis.msg.stamp_nothing_restore"));
                 return;
+            }
+            if (Natural.active()) {
+                java.util.List<int[]> keep = new java.util.ArrayList<>();
+                for (int k = 0; k < plan[0].length; k++) if (!Natural.skipFlat(0.3)) keep.add(new int[]{plan[0][k], plan[1][k]});
+                plan = new int[][]{keep.stream().mapToInt(a -> a[0]).toArray(), keep.stream().mapToInt(a -> a[1]).toArray()};
             }
             Map<BlockState, Integer> cost = new LinkedHashMap<>();
             for (int k = 0; k < plan[0].length; k++) cost.merge(g.palette().get(plan[1][k] - 1), 1, Integer::sum);
@@ -419,6 +486,10 @@ public final class ToolOps {
         if (!level.getBlockState(pos).canBeReplaced() || !level.mayInteract(player, pos)) {
             flash(player, Component.translatable("chysalis.msg.bp_blocked"));
             return;
+        }
+        if (Natural.active()) {
+            design = design.copy();
+            WandOps.roughen(design);
         }
         Map<BlockState, Integer> cost = new LinkedHashMap<>();
         int[] counts = design.counts();
@@ -555,8 +626,16 @@ public final class ToolOps {
             flash(player, Component.translatable("chysalis.msg.pad_hold_bits"));
             return;
         }
-        int vx = Math.floorMod(p.arg(3, 0), 16), vy = Math.floorMod(p.arg(4, 0), 16), vz = Math.floorMod(p.arg(5, 0), 16);
-        ChiselOps.BrushSettings brush = ChiselOps.BrushSettings.of(p.arg(0, 1), p.arg(1, 0), p.arg(2, 0));
+        Skills.Skill skill = Skills.of(player, Skills.Tool.CHISEL);
+        int size = skill.fitSize(ChiselOps.BrushSettings.of(p.arg(0, 1), 0, 0).size(), dev.chysalis.voxel.Brush.SIZES);
+        if (size < 0) {
+            flash(player, Component.translatable("chysalis.msg.skill_size"));
+            return;
+        }
+        size = Natural.size(size, dev.chysalis.voxel.Brush.SIZES, skill::size, Natural.intensity(), player.getRandom());
+        int[] o = Natural.wobble(p.face(), size, Natural.intensity(), player.getRandom());
+        int vx = Math.floorMod(p.arg(3, 0) + o[0], 16), vy = Math.floorMod(p.arg(4, 0) + o[1], 16), vz = Math.floorMod(p.arg(5, 0) + o[2], 16);
+        ChiselOps.BrushSettings brush = ChiselOps.BrushSettings.of(size, p.arg(1, 0), p.arg(2, 0));
         BlockState here = level.getBlockState(p.pos());
         if (!ChiselRules.isChiseled(here) && !here.canBeReplaced() && !ChiselRules.canChisel(level, p.pos(), here)) {
             flash(player, Component.translatable("chysalis.msg.cant_chisel", ChiselRules.whyNot(level, p.pos(), here)));

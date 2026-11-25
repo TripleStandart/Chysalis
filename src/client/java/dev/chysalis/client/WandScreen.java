@@ -28,9 +28,10 @@ public class WandScreen extends Screen {
                 ClientTools.wandMode = m;
                 rebuildWidgets();
             }).bounds(left + 6 + (i % 2) * (hw + 2), top + 22 + (i / 2) * 22, hw, 20).build();
-            b.active = ClientTools.wandMode != m;
+            b.active = ClientTools.wandMode != m && ClientSkills.of(dev.chysalis.logic.Skills.Tool.WAND).mode(MODES[i]);
             addRenderableWidget(b);
         }
+        addRenderableWidget(ClientSkills.naturalButton(dev.chysalis.logic.Skills.Tool.WAND, left + 6, top + h - 48, w - 12, this::rebuildWidgets));
         addRenderableWidget(Button.builder(Component.translatable("chysalis.brush.close"), x -> onClose())
                 .bounds(left + 6, top + h - 26, w - 12, 20).build());
     }

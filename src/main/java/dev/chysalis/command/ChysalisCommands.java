@@ -92,8 +92,33 @@ public final class ChysalisCommands {
                             .then(blockRule("deny", Boolean.FALSE, registryAccess))
                             .then(blockRule("auto", null, registryAccess)))
                     .then(Commands.literal("recipes")
-                            .executes(ctx -> recipes(ctx.getSource()))));
+                            .executes(ctx -> recipes(ctx.getSource())))
+                    .then(Commands.literal("skills")
+                            .executes(ctx -> skills(ctx.getSource()))
+                            .then(Commands.literal("reload").requires(ChysalisCommands::gm)
+                                    .executes(ctx -> {
+                                        dev.chysalis.logic.Skills.load();
+                                        for (ServerPlayer p : ctx.getSource().getServer().getPlayerList().getPlayers())
+                                            dev.chysalis.logic.Skills.sync(p, true);
+                                        ctx.getSource().sendSuccess(() -> Component.literal("Chysalis: chysalis-skills.json reloaded"), true);
+                                        return 1;
+                                    }))));
         });
+    }
+
+    /** /chysalis skills: what the player may do with each tool right now. */
+    private static int skills(CommandSourceStack src) throws com.mojang.brigadier.exceptions.CommandSyntaxException {
+        ServerPlayer p = src.getPlayerOrException();
+        for (dev.chysalis.logic.Skills.Tool t : dev.chysalis.logic.Skills.Tool.values()) {
+            var s = dev.chysalis.logic.Skills.of(p, t);
+            String line = t.key() + ": " + (s.allowed() ? "allowed" : "LOCKED")
+                    + (s.sizes() == null ? "" : ", sizes " + s.sizes())
+                    + (s.modes() == null ? "" : ", modes " + s.modes())
+                    + (s.shapes() == null ? "" : ", shapes " + s.shapes())
+                    + ", natural " + dev.chysalis.logic.Skills.natural(p, t) + "%" + (s.locked() ? " (set by the rules)" : "");
+            src.sendSuccess(() -> Component.literal(line), false);
+        }
+        return 1;
     }
 
     /** /chysalis block allow|deny|auto <block>: the owner's override of the automatic detection. */

@@ -29,6 +29,8 @@ public final class Chysalis implements ModInitializer {
     @Override
     public void onInitialize() {
         ChysalisConfig.load();
+        dev.chysalis.logic.Skills.load();
+        net.fabricmc.fabric.api.event.lifecycle.v1.ServerTickEvents.END_SERVER_TICK.register(dev.chysalis.logic.Skills::tick);
         net.fabricmc.fabric.api.event.lifecycle.v1.ServerTickEvents.END_SERVER_TICK.register(s -> dev.chysalis.logic.HeightmapFix.runServer());
         ModComponents.init();
         ModBlocks.init();

@@ -70,6 +70,7 @@ public class ShaperScreen extends Screen {
         stepped.active = ClientBrush.shaperSmooth;
         addRenderableWidget(smooth);
         addRenderableWidget(stepped);
+        addRenderableWidget(ClientSkills.naturalButton(dev.chysalis.logic.Skills.Tool.SHAPER, left + w - 126, top, 120, this::rebuildWidgets));
 
         layout();
         scroll = Math.max(0, Math.min(scroll, Math.max(0, contentH - (viewBottom - viewTop))));
@@ -96,6 +97,8 @@ public class ShaperScreen extends Screen {
                 onClose();
             }, ClientBrush.shapeLabel(id));
             b.setTooltip(Tooltip.create(info(id)));
+            var sk = ClientSkills.of(dev.chysalis.logic.Skills.Tool.SHAPER);
+            b.active = sk.shape(id) && sk.mode(ClientBrush.shaperSmooth ? "smooth" : "stepped");
             addRenderableWidget(b);
         }
         if (contentH > viewBottom - viewTop) {
