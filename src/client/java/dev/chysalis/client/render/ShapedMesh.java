@@ -22,7 +22,7 @@ public final class ShapedMesh {
         MaterialAppearance app = MaterialAppearance.get(d.material(), level, pos);
         MeshBuilder out = new MeshBuilder();
         int[] tints = new int[8];
-        for (SmoothMesh.Tri t : mesh.oriented(d.turn(), d.flip())) {
+        for (SmoothMesh.Tri t : SmoothMesh.roughened(mesh.oriented(d.turn(), d.flip()), d.rough(), d.seed())) {
             float[] n = t.n();
             int dir = dominant(n);
             int axis = FaceMesher.AXIS[dir];

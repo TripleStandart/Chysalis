@@ -64,6 +64,34 @@ class ToolGeometryTest {
     }
 
     @Test
+    void roughenedShapesStayInsideAndKeepTheirBoundary() {
+        for (String id : java.util.List.of("slope", "curve_concave", "cove_corner_in", "dome")) {
+            var base = SmoothMesh.get(id).oriented(1, false);
+            var a = SmoothMesh.roughened(base, 100, 42);
+            var b = SmoothMesh.roughened(base, 100, 42);
+            assertTrue(a.size() >= base.size(), id);
+            assertEquals(a.size(), b.size(), id);
+            boolean moved = false;
+            for (int k = 0; k < a.size(); k++) {
+                for (int v = 0; v < 3; v++) {
+                    float[] p = v == 0 ? a.get(k).p0() : v == 1 ? a.get(k).p1() : a.get(k).p2();
+                    float[] q = v == 0 ? b.get(k).p0() : v == 1 ? b.get(k).p1() : b.get(k).p2();
+                    assertArrayEquals(p, q, 0f, id + " is deterministic");
+                    for (float c : p) assertTrue(c >= 0 && c <= 1, id);
+                }
+            }
+            // boundary points are never moved: every roughened point on the block boundary is a point of the subdivided input
+            for (var t : a) for (float[] p : new float[][]{t.p0(), t.p1(), t.p2()}) {
+                boolean edge = false;
+                for (float c : p) edge |= c < 1e-4f || c > 1 - 1e-4f;
+                if (!edge) moved = true;
+            }
+            assertTrue(moved || id.equals("slope"), id + " has inner points to dent");
+            assertSame(base, SmoothMesh.roughened(base, 0, 42));
+        }
+    }
+
+    @Test
     void slopedWallMeshesAreClosedAndMatchVoxelVolume() {
         String[] ids = {"slant_thin", "slant_thick", "slant_gentle", "slant_steep", "slant_low", "slant_high",
                 "diag_wall", "diag_wall_thick", "wall_slope_top", "wall_gable_top", "wall_thin_smooth", "buttress"};

@@ -75,7 +75,16 @@ public final class Skills {
         public static final Skill OPEN = new Skill(true, null, null, null, 0, false);
 
         public boolean size(int s) { return sizes == null || sizes.contains(s); }
-        public boolean shape(String s) { return shapes == null || shapes.contains(s.toLowerCase(Locale.ROOT)); }
+        /** Shape ids, or "group:<name>" for a whole Shaper group (slopes, curves, roofs ...). */
+        public boolean shape(String s) {
+            if (shapes == null) return true;
+            String id = s.toLowerCase(Locale.ROOT);
+            if (shapes.contains(id)) return true;
+            for (var g : dev.chysalis.voxel.ShapeExpr.GROUPS.entrySet()) {
+                if (g.getValue().contains(id) && shapes.contains("group:" + g.getKey())) return true;
+            }
+            return false;
+        }
         public boolean mode(String m) { return modes == null || modes.contains(m); }
 
         /** The allowed size closest to (at most) the wanted one, or the smallest allowed, or -1. */
@@ -324,7 +333,9 @@ public final class Skills {
                 + "locked (players can't change their natural intensity). \"stages\": tiers applied in order once all their "
                 + "\"stage\" entries are reached; a tier only changes the fields it lists. Stage names: plain = History Stages "
                 + "(or a vanilla /tag if it is not installed), tag:name, advancement:namespace:path, hs:name, !name = not reached. "
-                + "Missing lists mean everything. Reload with /chysalis skills reload.");
+                + "Missing lists mean everything. Shaper shapes: shape ids (slope, curve_concave, cove_corner_in ...) or whole groups "
+                + "(group:basic, group:slopes, group:sloped_walls, group:corners, group:roofs, group:curves, group:round, group:stairs, "
+                + "group:walls); \"full\" is the restore entry. Reload with /chysalis skills reload.");
         root.addProperty("check_every_ticks", 40);
         JsonObject tools = new JsonObject();
         for (Tool t : Tool.values()) {
@@ -342,6 +353,10 @@ public final class Skills {
         example.addProperty("natural", 40);
         example.addProperty("locked", true);
         tools.getAsJsonObject("chisel").add("_example_stage", example);
+        JsonObject shaperExample = new JsonObject();
+        shaperExample.addProperty("stage", "tag:mason");
+        shaperExample.add("shapes", strings(new LinkedHashSet<>(List.of("full", "group:slopes", "group:stairs", "group:corners"))));
+        tools.getAsJsonObject("shaper").add("_example_stage", shaperExample);
         root.add("tools", tools);
         return GSON.toJson(root);
     }

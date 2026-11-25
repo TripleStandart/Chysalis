@@ -37,13 +37,27 @@ public class ShapedBlockEntity extends BlockEntity {
 
     private static final String KEY = "chysalis_shaped";
 
-    public record Data(BlockState material, String shape, int turn, boolean flip) {
+    /**
+     * rough: natural chiseling intensity (0-100) the shape was made with; its smooth surface is dented by
+     * that much, seeded per block (see SmoothMesh#roughened).
+     */
+    public record Data(BlockState material, String shape, int turn, boolean flip, int rough, int seed) {
         public static final Codec<Data> CODEC = RecordCodecBuilder.create(i -> i.group(
                 BlockState.CODEC.fieldOf("material").forGetter(Data::material),
                 Codec.STRING.fieldOf("shape").forGetter(Data::shape),
                 Codec.INT.optionalFieldOf("turn", 0).forGetter(Data::turn),
-                Codec.BOOL.optionalFieldOf("flip", false).forGetter(Data::flip)
+                Codec.BOOL.optionalFieldOf("flip", false).forGetter(Data::flip),
+                Codec.INT.optionalFieldOf("rough", 0).forGetter(Data::rough),
+                Codec.INT.optionalFieldOf("seed", 0).forGetter(Data::seed)
         ).apply(i, Data::new));
+
+        public Data(BlockState material, String shape, int turn, boolean flip) {
+            this(material, shape, turn, flip, 0, 0);
+        }
+
+        public Data turned(int turn, boolean flip) {
+            return new Data(material, shape, turn, flip, rough, seed);
+        }
 
         public static final Data DEFAULT = new Data(Blocks.STONE.defaultBlockState(), "slope", 0, false);
     }
@@ -89,8 +103,8 @@ public class ShapedBlockEntity extends BlockEntity {
 
     private void apply(Data d) {
         ShapeExpr.Shape s = ShapeExpr.get(d.shape());
-        if (s == null) d = new Data(d.material(), "slope", d.turn(), d.flip());
-        this.data = new Data(d.material(), d.shape(), Math.floorMod(d.turn(), 4), d.flip());
+        if (s == null) d = new Data(d.material(), "slope", d.turn(), d.flip(), d.rough(), d.seed());
+        this.data = new Data(d.material(), d.shape(), Math.floorMod(d.turn(), 4), d.flip(), d.rough(), d.seed());
         this.shape = buildShape(this.data);
         this.clientMesh = null;
         remeshClient();

@@ -239,7 +239,7 @@ public final class BakedShape {
         if (mesh != null) {
             float[][] corner = new float[4][];
             float[][] ab = new float[4][2];
-            for (SmoothMesh.Tri t : mesh.oriented(d.turn(), d.flip())) {
+            for (SmoothMesh.Tri t : SmoothMesh.roughened(mesh.oriented(d.turn(), d.flip()), d.rough(), d.seed())) {
                 int dir = ShapedMesh.dominant(t.n());
                 int axis = FaceMesher.AXIS[dir];
                 int ua = FaceMesher.PLANE[axis][0], va = FaceMesher.PLANE[axis][1];
