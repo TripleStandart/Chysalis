@@ -213,6 +213,30 @@ public final class ChysalisApi {
         BIT_SOURCES.put(item.asItem(), bits);
     }
 
+    private static final java.util.List<WrenchHandler> WRENCH_HANDLERS = new java.util.concurrent.CopyOnWriteArrayList<>();
+
+    /**
+     * Adds a handler for Wrench clicks on blocks Chysalis cannot turn (not chiseled, not shaped).
+     * @since 0.3.9
+     */
+    public static void registerWrenchHandler(WrenchHandler handler) {
+        WRENCH_HANDLERS.add(handler);
+    }
+
+    /** Internal (not API): offers a wrench click to the add-on handlers. */
+    public static boolean offerWrench(net.minecraft.server.level.ServerPlayer player, net.minecraft.server.level.ServerLevel level,
+                                      net.minecraft.core.BlockPos pos, BlockState state, net.minecraft.core.Direction face,
+                                      WrenchHandler.Action action) {
+        for (WrenchHandler h : WRENCH_HANDLERS) {
+            try {
+                if (h.onWrench(player, level, pos, state, face, action)) return true;
+            } catch (RuntimeException e) {
+                dev.chysalis.Chysalis.LOG.warn("Chysalis: wrench handler failed", e);
+            }
+        }
+        return false;
+    }
+
     /**
      * Bits one item of this stack is made of (chiseled blocks, shaped blocks, bits, registered add-on
      * items), largest first; null if it holds none. Plain blocks are not counted here.

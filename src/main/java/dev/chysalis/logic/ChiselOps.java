@@ -431,6 +431,12 @@ public final class ChiselOps {
             return true;
         }
         if (!ChiselRules.isChiseled(state)) {
+            dev.chysalis.api.WrenchHandler.Action a = switch (action) {
+                case MIRROR -> dev.chysalis.api.WrenchHandler.Action.MIRROR;
+                case ROTATE_BACK -> dev.chysalis.api.WrenchHandler.Action.TURN_BACK;
+                default -> dev.chysalis.api.WrenchHandler.Action.TURN;
+            };
+            if (dev.chysalis.api.ChysalisApi.offerWrench(player, level, pos, state, face, a)) return false;
             Component msg = ChiselRules.validTargetMessage(level, pos, state);
             flash(player, msg != null ? msg : Component.translatable("chysalis.msg.wrench_plain"));
             return false;
