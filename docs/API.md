@@ -40,6 +40,22 @@ ChysalisApi.naturalIntensity(serverPlayer, "chisel");  // 0-100
 ChysalisApi.registerWrenchHandler((player, level, pos, state, face, action) -> false); // action TURN / TURN_BACK / MIRROR
 ```
 
+### Recipe blocks for world generation (since 0.5.0)
+
+A recipe block is a chiseled block that stores a recipe instead of its bits: a grid source id, its
+materials and a few ints (tens of bytes instead of ~1 KB). Bits are built from it when needed (drawing,
+collision, chiseling) by the add-on's `GridSource`, which must be a pure function and be registered on
+both sides. The first player edit turns it into a normal chiseled block, so a block that still has its
+recipe is untouched since world generation. Without the source installed it shows its main material as
+a full block (safe to uninstall the add-on).
+
+```java
+ChysalisApi.registerGridSource(id, (materials, params) -> grid);      // both sides, at init
+ChysalisApi.placeRecipe(chunk, pos, id, List.of(stone, ...), params);  // ProtoChunk during world gen
+ChysalisApi.placeRecipe(level, pos, id, materials, params);            // live level (server)
+ChysalisApi.recipeSource(level, pos); ChysalisApi.recipeMaterials(level, pos); ChysalisApi.recipeParams(level, pos); // null once edited
+```
+
 ### Add-on blocks made of bits (since 0.3.5)
 
 A block entity that implements `dev.chysalis.api.BitHolder#chysalisBits()` is treated like a chiseled
