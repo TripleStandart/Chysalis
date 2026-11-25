@@ -282,4 +282,54 @@ public final class ChysalisApi {
         if (sd != null) return Map.of(sd.material(), dev.chysalis.logic.ShapeTrade.smoothValue(sd.shape()));
         return null;
     }
+
+    // ---- recipe blocks (0.5.0) ---------------------------------------------------------------------
+
+    /**
+     * Registers a grid source for recipe blocks (both sides: the client builds the bits for drawing).
+     * @since 0.5.0
+     */
+    public static void registerGridSource(net.minecraft.resources.Identifier id, GridSource source) {
+        dev.chysalis.block.GridRecipe.register(id, source);
+    }
+
+    /**
+     * Places a recipe chiseled block: it stores only the source id, materials and params (tens of bytes)
+     * and builds its bits from them when they are needed. Works on a world-generation chunk (ProtoChunk,
+     * any world-gen thread; no light / neighbour updates) and on a live chunk (use the Level overload to
+     * get client updates). The first player edit turns it into a normal chiseled block.
+     * @param materials main material first; never empty
+     * @since 0.5.0
+     */
+    public static void placeRecipe(net.minecraft.world.level.chunk.ChunkAccess chunk, BlockPos pos, net.minecraft.resources.Identifier source,
+                                   java.util.List<BlockState> materials, int[] params) {
+        BlockState st = dev.chysalis.registry.ModBlocks.CHISELED.defaultBlockState();
+        chunk.setBlockState(pos, st, 0);
+        ChiseledBlockEntity be = new ChiseledBlockEntity(pos.immutable(), st);
+        be.setRecipe(new dev.chysalis.block.GridRecipe(source, java.util.List.copyOf(materials), params.clone()));
+        chunk.setBlockEntity(be);
+    }
+
+    /** Live-level form of {@link #placeRecipe(net.minecraft.world.level.chunk.ChunkAccess, BlockPos, net.minecraft.resources.Identifier, java.util.List, int[])}
+     *  (server side, sends the block to clients). @since 0.5.0 */
+    public static void placeRecipe(Level level, BlockPos pos, net.minecraft.resources.Identifier source,
+                                   java.util.List<BlockState> materials, int[] params) {
+        BlockState st = dev.chysalis.registry.ModBlocks.CHISELED.defaultBlockState();
+        level.setBlock(pos, st, Block.UPDATE_CLIENTS);
+        if (level.getBlockEntity(pos) instanceof ChiseledBlockEntity be)
+            be.setRecipe(new dev.chysalis.block.GridRecipe(source, java.util.List.copyOf(materials), params.clone()));
+    }
+
+    /**
+     * Source id of a recipe block that nobody has edited since it was placed (world generation), else null.
+     * @since 0.5.0
+     */
+    public static net.minecraft.resources.@Nullable Identifier recipeSource(BlockGetter level, BlockPos pos) {
+        return level.getBlockEntity(pos) instanceof ChiseledBlockEntity be && be.recipe() != null ? be.recipe().source() : null;
+    }
+
+    /** Materials of an unedited recipe block (main first), else null. @since 0.5.0 */
+    public static java.util.@Nullable List<BlockState> recipeMaterials(BlockGetter level, BlockPos pos) {
+        return level.getBlockEntity(pos) instanceof ChiseledBlockEntity be && be.recipe() != null ? be.recipe().materials() : null;
+    }
 }

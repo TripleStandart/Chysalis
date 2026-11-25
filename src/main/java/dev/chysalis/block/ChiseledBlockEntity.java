@@ -33,9 +33,13 @@ public class ChiseledBlockEntity extends BlockEntity {
     }
 
     private static final String KEY = "chysalis";
+    private static final String RECIPE_KEY = "chysalis_recipe";
 
-    private VoxelGrid<BlockState> grid = VoxelGrid.empty();
+    private volatile VoxelGrid<BlockState> grid = VoxelGrid.empty();
     private volatile VoxelShape shape = Shapes.block();
+    /** Non-null while the block is still its world-generation recipe; grid/shape are then built lazily. */
+    private volatile GridRecipe recipe;
+    private volatile boolean built = true;
 
     /** Client-only render cache (a client class; typed Object so the server never loads it). Null = rebuild. */
     public volatile Object clientMesh;
@@ -46,20 +50,55 @@ public class ChiseledBlockEntity extends BlockEntity {
 
     /** A defensive copy of the voxel data. */
     public VoxelGrid<BlockState> copyGrid() {
+        ensureBuilt();
         return grid.copy();
     }
 
     /** Read-only view for rendering; do not mutate. */
     public VoxelGrid<BlockState> gridView() {
+        ensureBuilt();
         return grid;
     }
 
     public VoxelShape shape() {
+        ensureBuilt();
         return shape;
     }
 
-    /** Replaces the data (server side), recomputes the shape and syncs to clients. */
+    /** The world-generation recipe, or null once the block was edited (or for any other chiseled block). */
+    public GridRecipe recipe() {
+        return recipe;
+    }
+
+    /** Turns this block into a recipe block (world generation / add-ons). Bits are built on first use. */
+    public void setRecipe(GridRecipe r) {
+        this.recipe = r;
+        this.built = false;
+        this.clientMesh = null;
+        setChanged();
+        if (level != null && !level.isClientSide()) {
+            BlockState st = getBlockState();
+            level.sendBlockUpdated(worldPosition, st, st, Block.UPDATE_ALL);
+        }
+        remeshClient();
+    }
+
+    /** Builds grid and shape from the recipe once (thread-safe: shape queries and chunk meshing run off-thread). */
+    private void ensureBuilt() {
+        if (built) return;
+        synchronized (this) {
+            if (built) return;
+            GridRecipe r = recipe;
+            VoxelGrid<BlockState> g = r == null ? VoxelGrid.empty() : r.build();
+            this.grid = g;
+            this.shape = buildShape(g);
+            this.built = true;
+        }
+    }
+
+    /** Replaces the data (server side), recomputes the shape and syncs to clients. An edit drops the recipe. */
     public void setGrid(VoxelGrid<BlockState> newGrid) {
+        this.recipe = null;
         applyGrid(newGrid.copy());
         setChanged();
         syncLight();
@@ -71,7 +110,7 @@ public class ChiseledBlockEntity extends BlockEntity {
 
     /** Server: the block's LIGHT follows its glowing bits. */
     public void syncLight() {
-        if (level == null || level.isClientSide()) return;
+        if (level == null || level.isClientSide() || recipe != null) return; // natural materials don't glow; keep recipes unbuilt
         BlockState st = getBlockState();
         if (!st.hasProperty(dev.chysalis.logic.BitLight.LIGHT)) return;
         int[] counts = grid.counts();
@@ -86,6 +125,7 @@ public class ChiseledBlockEntity extends BlockEntity {
     private void applyGrid(VoxelGrid<BlockState> g) {
         this.grid = g;
         this.shape = buildShape(g);
+        this.built = true;
         this.clientMesh = null;
         remeshClient();
     }
@@ -105,13 +145,24 @@ public class ChiseledBlockEntity extends BlockEntity {
     @Override
     protected void saveAdditional(ValueOutput output) {
         super.saveAdditional(output);
-        output.store(KEY, ChiselCodecs.GRID, grid);
+        GridRecipe r = recipe;
+        if (r != null) output.store(RECIPE_KEY, GridRecipe.CODEC, r);
+        else output.store(KEY, ChiselCodecs.GRID, grid);
     }
 
     @Override
     protected void loadAdditional(ValueInput input) {
         super.loadAdditional(input);
-        applyGrid(input.read(KEY, ChiselCodecs.GRID).orElseGet(VoxelGrid::empty));
+        var r = input.read(RECIPE_KEY, GridRecipe.CODEC);
+        if (r.isPresent()) {
+            this.recipe = r.get();
+            this.built = false;
+            this.clientMesh = null;
+            remeshClient();
+        } else {
+            this.recipe = null;
+            applyGrid(input.read(KEY, ChiselCodecs.GRID).orElseGet(VoxelGrid::empty));
+        }
     }
 
     /** Placing a picked-up chiseled block item restores its design (vanilla calls this on BlockItem placement). */
@@ -120,6 +171,7 @@ public class ChiseledBlockEntity extends BlockEntity {
         super.applyImplicitComponents(components);
         VoxelGrid<BlockState> g = components.get(ModComponents.VOXELS);
         if (g != null) {
+            this.recipe = null;
             applyGrid(g.copy());
             syncLight();
             if (level != null && !level.isClientSide()) {
@@ -135,6 +187,7 @@ public class ChiseledBlockEntity extends BlockEntity {
      * which Fabric API injects into every BlockEntity (no @Override so a package move can't break the build).
      */
     public Object getRenderData() {
+        ensureBuilt();
         return grid;
     }
 
