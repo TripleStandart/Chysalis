@@ -53,7 +53,7 @@ a full block (safe to uninstall the add-on).
 ChysalisApi.registerGridSource(id, (materials, params) -> grid);      // both sides, at init
 ChysalisApi.placeRecipe(chunk, pos, id, List.of(stone, ...), params);  // ProtoChunk during world gen
 ChysalisApi.placeRecipe(level, pos, id, materials, params);            // live level (server)
-ChysalisApi.recipeSource(level, pos); ChysalisApi.recipeMaterials(level, pos); // null once edited
+ChysalisApi.recipeSource(level, pos); ChysalisApi.recipeMaterials(level, pos); ChysalisApi.recipeParams(level, pos); // null once edited
 ```
 
 ### Add-on blocks made of bits (since 0.3.5)

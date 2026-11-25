@@ -29,7 +29,7 @@ Spec: `FEATURE_SPEC.md` (the complete description of the Luanti mod).
   until they are looked at or touched. `syncLight` skips recipe blocks (keeps them unbuilt on load).
 - Any edit (`setGrid`, placing an item design) drops the recipe: "has a recipe" = untouched since generation.
 - Missing source (add-on removed) or a failing source: the block shows its main material as a full block.
-- API: `ChysalisApi.registerGridSource`, `placeRecipe(ChunkAccess|Level, ...)`, `recipeSource`, `recipeMaterials`,
+- API: `ChysalisApi.registerGridSource`, `placeRecipe(ChunkAccess|Level, ...)`, `recipeSource`, `recipeMaterials`, `recipeParams`,
   interface `dev.chysalis.api.GridSource`.
 
 ## 0.4.1: natural shapes, shaper shapes by stage

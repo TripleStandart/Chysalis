@@ -328,6 +328,11 @@ public final class ChysalisApi {
         return level.getBlockEntity(pos) instanceof ChiseledBlockEntity be && be.recipe() != null ? be.recipe().source() : null;
     }
 
+    /** Params of an unedited recipe block (a copy), else null. @since 0.5.0 */
+    public static int @Nullable [] recipeParams(BlockGetter level, BlockPos pos) {
+        return level.getBlockEntity(pos) instanceof ChiseledBlockEntity be && be.recipe() != null ? be.recipe().params().clone() : null;
+    }
+
     /** Materials of an unedited recipe block (main first), else null. @since 0.5.0 */
     public static java.util.@Nullable List<BlockState> recipeMaterials(BlockGetter level, BlockPos pos) {
         return level.getBlockEntity(pos) instanceof ChiseledBlockEntity be && be.recipe() != null ? be.recipe().materials() : null;
