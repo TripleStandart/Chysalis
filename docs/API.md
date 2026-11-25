@@ -33,6 +33,8 @@ ChysalisApi.takeBits(player, cost); ChysalisApi.giveBits(player, bits);
 // bits of items and add-on blocks (since 0.3.5)
 ChysalisApi.registerBitSource(MY_ITEM, stack -> bitsPerMaterial);   // the Bitcrusher crushes it into these
 ChysalisApi.bitsOf(stack);                        // chiseled / shaped / bit / registered items, or null
+// wrench clicks on blocks Chysalis can't turn (since 0.3.9); first handler returning true takes it
+ChysalisApi.registerWrenchHandler((player, level, pos, state, face, action) -> false); // action TURN / TURN_BACK / MIRROR
 ```
 
 ### Add-on blocks made of bits (since 0.3.5)
@@ -72,6 +74,8 @@ renderer grids you no longer modify.
 
 ```java
 ChysalisRender.Mesh mesh = ChysalisRender.mesh(grid, ChysalisRender.view(level), pos); // build once
+// glass / frames see the world's neighbours of pos; for moving parts give the neighbours yourself (since 0.3.9):
+ChysalisRender.Mesh m2 = ChysalisRender.mesh(grid, view, pos, Map.of(Direction.UP, otherHalfGrid)); // missing = air
 ChysalisRender.submit(mesh, poseStack, collector, light);                             // every frame
 ChysalisRender.submitAt(mesh, collector, poseStack, cameraPos, x, y, z, light);        // world overlay
 

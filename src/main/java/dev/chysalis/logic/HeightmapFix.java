@@ -46,6 +46,13 @@ public final class HeightmapFix {
                     continue;
                 }
                 BlockState st = chunk.getBlockState(p.pos());
+                // blocks saved before glowing bits shone (0.3.9): set their light once
+                if (!p.level().isClientSide()) {
+                    var be = chunk.getBlockEntity(p.pos());
+                    if (be instanceof dev.chysalis.block.ChiseledBlockEntity c) c.syncLight();
+                    else if (be instanceof dev.chysalis.block.ShapedBlockEntity s) s.syncLight();
+                    st = chunk.getBlockState(p.pos());
+                }
                 if (!Heightmap.Types.MOTION_BLOCKING.isOpaque().test(st)) continue;
                 int x = p.pos().getX() & 15, z = p.pos().getZ() & 15;
                 chunk.getOrCreateHeightmapUnprimed(Heightmap.Types.MOTION_BLOCKING).update(x, p.pos().getY(), z, st);

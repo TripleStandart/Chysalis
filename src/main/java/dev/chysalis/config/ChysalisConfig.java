@@ -42,6 +42,8 @@ public final class ChysalisConfig {
     public static int vaultCapacity = 4096 * 64, vaultMaterials = 32, vaultRange = 6;
     /** Wrench: largest box (blocks per side) that can be moved or turned at once. */
     public static int wrenchMaxBlocks = 8;
+    /** Chysalis Wand: most blocks (block modes) and bits (surface mode) per use. */
+    public static int wandMaxBlocks = 64, wandMaxBits = 8192;
 
     private ChysalisConfig() {}
 
@@ -69,6 +71,8 @@ public final class ChysalisConfig {
         p.setProperty("vault_materials", Integer.toString(vaultMaterials));
         p.setProperty("vault_range", Integer.toString(vaultRange));
         p.setProperty("wrench_max_blocks", Integer.toString(wrenchMaxBlocks));
+        p.setProperty("wand_max_blocks", Integer.toString(wandMaxBlocks));
+        p.setProperty("wand_max_bits", Integer.toString(wandMaxBits));
         return p;
     }
 
@@ -110,6 +114,8 @@ public final class ChysalisConfig {
         vaultMaterials = intProp(p, "vault_materials", vaultMaterials, 1, 256);
         vaultRange = intProp(p, "vault_range", vaultRange, 0, 32);
         wrenchMaxBlocks = intProp(p, "wrench_max_blocks", wrenchMaxBlocks, 1, 16);
+        wandMaxBlocks = intProp(p, "wand_max_blocks", wandMaxBlocks, 1, 1024);
+        wandMaxBits = intProp(p, "wand_max_bits", wandMaxBits, 16, 65536);
         save();
     }
 

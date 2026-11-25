@@ -30,6 +30,8 @@ public final class ModItems {
             new Item.Properties().durability(ChysalisConfig.chiselUses));
     public static final WrenchItem WRENCH = register("wrench", WrenchItem::new,
             new Item.Properties().durability(ChysalisConfig.wrenchUses));
+    public static final dev.chysalis.item.WandItem WAND = register("wand", dev.chysalis.item.WandItem::new,
+            new Item.Properties().stacksTo(1));
     /** 64 per stack (vanilla limit); bulk storage is the Bit Bag (decision: C&B-style bag-first design). */
     public static final BitItem BIT = register("bit", BitItem::new, new Item.Properties().stacksTo(64));
     public static final BitBagItem BIT_BAG = register("bit_bag", BitBagItem::new,
@@ -93,7 +95,7 @@ public final class ModItems {
 
     /** Every tool, in creative-tab order (also used by /chysalis tools). */
     public static List<Item> tools() {
-        return List.of(CHISEL, WRENCH, BIT_BAG, SHAPER, STAMP, BLUEPRINT, BEAM_TOOL, CROWBAR);
+        return List.of(CHISEL, WRENCH, WAND, BIT_BAG, SHAPER, STAMP, BLUEPRINT, BEAM_TOOL, CROWBAR);
     }
 
     public static void init() {}

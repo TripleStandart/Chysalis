@@ -26,6 +26,12 @@ import java.util.List;
 public class ChiseledBlock extends Block implements EntityBlock {
     public ChiseledBlock(Properties properties) {
         super(properties);
+        registerDefaultState(stateDefinition.any().setValue(dev.chysalis.logic.BitLight.LIGHT, 0));
+    }
+
+    @Override
+    protected void createBlockStateDefinition(net.minecraft.world.level.block.state.StateDefinition.Builder<Block, BlockState> builder) {
+        builder.add(dev.chysalis.logic.BitLight.LIGHT);
     }
 
     @Override

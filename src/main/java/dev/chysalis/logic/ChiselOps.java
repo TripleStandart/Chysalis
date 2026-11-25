@@ -240,17 +240,28 @@ public final class ChiselOps {
         return total;
     }
 
-    /** Chisel right-click: refill empty voxels next to the clicked one with the clicked voxel's material. */
+    /**
+     * Chisel right-click: add voxels of the clicked voxel's material on the clicked face, with the brush
+     * size; on the block's edge it grows into the neighbouring block (air, or chiseled / chiselable).
+     */
     public static int restore(ServerPlayer player, ServerLevel level, BlockPos pos, Vec3 hit, Direction face, BrushSettings brush) {
-        if (!ChiselRules.isChiseled(level.getBlockState(pos))) return 0;
-        VoxelGrid<BlockState> grid = read(level, pos);
+        BlockState here = level.getBlockState(pos);
+        if (!ChiselRules.isChiseled(here) && !ChiselRules.canChisel(level, pos, here)) return 0;
+        VoxelGrid<BlockState> grid = read(level, pos, true);
         if (grid == null) return 0;
         int[] v = insideVoxel(pos, hit, face);
         BlockState mat = grid.material(Voxels.index(v[0], v[1], v[2]));
         if (mat == null) return 0;
         int tx = v[0] + face.getStepX(), ty = v[1] + face.getStepY(), tz = v[2] + face.getStepZ();
-        if (!Voxels.inside(tx, ty, tz)) return 0; // restore stays inside the clicked block
-        return payFill(player, level, pos, tx, ty, tz, axisOf(face), mat, face.getOpposite(), brush);
+        BlockPos target = pos;
+        if (!Voxels.inside(tx, ty, tz)) {
+            target = pos.relative(face);
+            tx = Math.floorMod(tx, Voxels.N);
+            ty = Math.floorMod(ty, Voxels.N);
+            tz = Math.floorMod(tz, Voxels.N);
+            if (!ServerCompat.inReach(player, target) || !level.mayInteract(player, target)) return 0;
+        }
+        return payFill(player, level, target, tx, ty, tz, axisOf(face), mat, face, brush);
     }
 
     /** Bits / bag right-click: add voxels on the clicked face, possibly in the neighbouring block. */
@@ -292,75 +303,112 @@ public final class ChiselOps {
         }
     }
 
-    /** Fill paid with bits (unless creative / drop_bits off). Returns voxels placed. */
+    /**
+     * Fill paid with bits (unless creative / drop_bits off). All or nothing: if the bits carried can't make
+     * the whole shape, nothing is placed and the player is told how many are missing. Returns voxels placed.
+     */
     public static int payFill(ServerPlayer player, ServerLevel level, BlockPos pos, int tx, int ty, int tz, int axis,
                        BlockState mat, Direction dir, BrushSettings brush) {
+        Map<BlockPos, VoxelGrid<BlockState>> plan = new LinkedHashMap<>();
+        int need = planFill(player, level, pos, tx, ty, tz, axis, mat, dir, brush, plan);
+        if (need <= 0) return 0;
         boolean paying = BitInventory.pays(player);
-        int limit = Integer.MAX_VALUE;
         if (paying) {
-            limit = BitInventory.count(player, mat);
-            if (limit == 0) {
-                flash(player, Component.translatable("chysalis.msg.need_bits", mat.getBlock().getName()));
+            int have = BitInventory.count(player, mat);
+            if (have < need) {
+                flash(player, Component.translatable("chysalis.msg.not_enough_bits", need, mat.getBlock().getName(), have));
+                level.playSound(null, player.blockPosition(), net.minecraft.sounds.SoundEvents.VILLAGER_NO,
+                        net.minecraft.sounds.SoundSource.PLAYERS, 0.4f, 1.4f);
                 return 0;
             }
         }
-        int placed = fillBrush(player, level, pos, tx, ty, tz, axis, mat, limit, dir, brush);
-        if (placed > 0 && paying) BitInventory.take(player, mat, placed);
-        return placed;
+        commit(level, plan, mat, true);
+        if (paying) BitInventory.take(player, mat, need);
+        return need;
+    }
+
+    /** Writes planned grids; one sound at the first changed block. */
+    static void commit(ServerLevel level, Map<BlockPos, VoxelGrid<BlockState>> plan, BlockState mat, boolean place) {
+        boolean sounded = false;
+        for (var e : plan.entrySet()) {
+            write(level, e.getKey(), e.getValue());
+            if (!sounded) {
+                sound(level, e.getKey(), mat, place);
+                sounded = true;
+            }
+        }
+    }
+
+    /** The grid at bp for adding bits (a copy), or null if bits can't go there. */
+    static VoxelGrid<BlockState> gridForAdding(ServerPlayer player, ServerLevel level, BlockPos bp) {
+        if (!level.mayInteract(player, bp)) return null;
+        BlockState here = level.getBlockState(bp);
+        if (ChiselRules.isChiseled(here) || ChiselRules.canChisel(level, bp, here)) return read(level, bp);
+        if (here.canBeReplaced() && here.getFluidState().isEmpty()) return VoxelGrid.empty();
+        if (here.isAir()) return VoxelGrid.empty();
+        return null;
     }
 
     /**
-     * Fills the brush around voxel (tx, ty, tz) of the block at pos with mat (empty voxels only, at most
-     * limit). dir is the direction an extruded brush continues in.
+     * Works out the brush fill around voxel (tx, ty, tz) of the block at pos without changing the world:
+     * changed grids go into plan, returns the number of voxels it would place. Free and sphere brushes
+     * spill into neighbouring blocks; an extruded brush sweeps on in direction dir through the next blocks.
      */
-    static int fillBrush(ServerPlayer player, ServerLevel level, BlockPos pos, int tx, int ty, int tz, int axis,
-                         BlockState mat, int limit, Direction dir, BrushSettings brush) {
-        if (limit <= 0) return 0;
-        int[] brushSet = Brush.indices(tx, ty, tz, axis, brush.size(), brush.shape());
-        int[] set = brushSet, behind = brushSet;
-        int blocks = 1;
-        if (brush.extrude() > 0) {
-            // from the target voxel on in the sweep direction only, then right through the next blocks
-            set = Brush.extrudeToward(brushSet, axis, sign(dir));
-            behind = Brush.extrude(brushSet, axis);
-            blocks = brush.extrude();
-        }
+    static int planFill(ServerPlayer player, ServerLevel level, BlockPos pos, int tx, int ty, int tz, int axis,
+                        BlockState mat, Direction dir, BrushSettings brush, Map<BlockPos, VoxelGrid<BlockState>> plan) {
         int total = 0;
-        boolean sounded = false;
-        for (int i = 0; i < blocks && total < limit; i++) {
-            BlockPos bp = pos.relative(dir, i);
-            if (!level.mayInteract(player, bp)) break;
-            BlockState here = level.getBlockState(bp);
-            VoxelGrid<BlockState> grid;
-            if (ChiselRules.isChiseled(here) || ChiselRules.canChisel(level, bp, here)) {
-                grid = read(level, bp);
-            } else if (here.canBeReplaced()) {
-                grid = VoxelGrid.empty();
-            } else {
-                break;
+        if (brush.extrude() > 0) {
+            int[] brushSet = Brush.indices(tx, ty, tz, axis, brush.size(), brush.shape());
+            int[] set = Brush.extrudeToward(brushSet, axis, sign(dir));
+            int[] behind = Brush.extrude(brushSet, axis);
+            for (int i = 0; i < brush.extrude(); i++) {
+                BlockPos bp = pos.relative(dir, i);
+                VoxelGrid<BlockState> grid = plan.containsKey(bp) ? plan.get(bp) : gridForAdding(player, level, bp);
+                if (grid == null) break;
+                int mi = grid.materialIndex(mat);
+                if (mi < 0) {
+                    flash(player, Component.translatable("chysalis.msg.palette_full"));
+                    break;
+                }
+                int placed = 0;
+                for (int idx : i == 0 ? set : behind) {
+                    if (grid.isEmpty(idx)) {
+                        grid.set(idx, mi);
+                        placed++;
+                    }
+                }
+                if (placed > 0) {
+                    plan.put(bp.immutable(), grid);
+                    total += placed;
+                }
             }
-            if (grid == null) break;
+            return total;
+        }
+        Map<BlockPos, VoxelGrid<BlockState>> grids = new java.util.HashMap<>();
+        java.util.Set<BlockPos> refused = new java.util.HashSet<>();
+        for (int p : Brush.cells(tx, ty, tz, axis, brush.size(), brush.shape())) {
+            int x = Brush.px(p), y = Brush.py(p), z = Brush.pz(p);
+            BlockPos bp = pos.offset(Math.floorDiv(x, 16), Math.floorDiv(y, 16), Math.floorDiv(z, 16));
+            if (refused.contains(bp)) continue;
+            VoxelGrid<BlockState> grid = grids.get(bp);
+            if (grid == null) {
+                grid = bp.equals(pos) || ServerCompat.inReach(player, bp) ? gridForAdding(player, level, bp) : null;
+                if (grid == null) {
+                    refused.add(bp);
+                    continue;
+                }
+                grids.put(bp, grid);
+            }
+            int idx = Voxels.index(Math.floorMod(x, 16), Math.floorMod(y, 16), Math.floorMod(z, 16));
+            if (!grid.isEmpty(idx)) continue;
             int mi = grid.materialIndex(mat);
             if (mi < 0) {
                 flash(player, Component.translatable("chysalis.msg.palette_full"));
-                break;
+                continue;
             }
-            int placed = 0;
-            for (int idx : i == 0 ? set : behind) {
-                if (total + placed >= limit) break;
-                if (grid.isEmpty(idx)) {
-                    grid.set(idx, mi);
-                    placed++;
-                }
-            }
-            if (placed > 0) {
-                write(level, bp, grid);
-                total += placed;
-                if (!sounded) {
-                    sound(level, bp, mat, true);
-                    sounded = true;
-                }
-            }
+            grid.set(idx, mi);
+            plan.put(bp.immutable(), grid);
+            total++;
         }
         return total;
     }
@@ -383,6 +431,12 @@ public final class ChiselOps {
             return true;
         }
         if (!ChiselRules.isChiseled(state)) {
+            dev.chysalis.api.WrenchHandler.Action a = switch (action) {
+                case MIRROR -> dev.chysalis.api.WrenchHandler.Action.MIRROR;
+                case ROTATE_BACK -> dev.chysalis.api.WrenchHandler.Action.TURN_BACK;
+                default -> dev.chysalis.api.WrenchHandler.Action.TURN;
+            };
+            if (dev.chysalis.api.ChysalisApi.offerWrench(player, level, pos, state, face, a)) return false;
             Component msg = ChiselRules.validTargetMessage(level, pos, state);
             flash(player, msg != null ? msg : Component.translatable("chysalis.msg.wrench_plain"));
             return false;

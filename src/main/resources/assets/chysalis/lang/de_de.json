@@ -1,4 +1,6 @@
 {
+  "chysalis.shape.cove_corner_in": "Hohlkehle, Innenecke",
+  "chysalis.shape.cove_corner_out": "Hohlkehle, Außenecke",
   "itemGroup.chysalis": "Chysalis",
   "item.chysalis.chisel": "Meißel",
   "item.chysalis.chisel.tip1": "Linksklick: Voxel mit dem Pinsel abtragen",
@@ -115,5 +117,20 @@
   "chysalis.wrench.step_label": "Schrittweite",
   "chysalis.wrench.clear": "Box löschen",
   "chysalis.wrench.sel_none": "Keine Box: der Schlüssel wirkt auf den angeklickten Block. Sprinten + Rechtsklick auf zwei Ecken wählt eine Box.",
-  "chysalis.wrench.sel_one": "Eine Ecke gewählt: Sprinten + Rechtsklick auf die gegenüberliegende Ecke."
+  "chysalis.wrench.sel_one": "Eine Ecke gewählt: Sprinten + Rechtsklick auf die gegenüberliegende Ecke.",
+  "item.chysalis.wand": "Chysalis-Zauberstab",
+  "item.chysalis.wand.tip1": "Rechtsklick auf eine Seite: extrudieren (grüne Umrisse zeigen, was sich ändert)",
+  "item.chysalis.wand.tip2": "Schleichen + Rechtsklick oder Optionstaste: Modus wählen",
+  "item.chysalis.wand.tip3": "Kopien behalten ihre Materialien und wachsen über Blockgrenzen",
+  "item.chysalis.wand.tip4": "Mit Bits bezahlt, ganz oder gar nicht",
+  "chysalis.wand.mode.blocks": "Blöcke: kopieren",
+  "chysalis.wand.mode.mirror": "Blöcke: spiegeln",
+  "chysalis.wand.mode.surface": "Bits: Oberfläche",
+  "chysalis.wand.mode.thicken": "Bits: verdicken",
+  "chysalis.wand.mode.blocks.tip": "Jeder Block der angeklickten Wand (zusammenhängend, gleiche Art: gemeißelte Blöcke oder Blöcke des angeklickten Typs) bekommt eine Kopie von sich davor, das Muster läuft weiter. Nur in freien Raum.",
+  "chysalis.wand.mode.mirror.tip": "Wie Kopieren, aber jeder neue Block wird an der angeklickten Seite gespiegelt, Muster werden symmetrisch.",
+  "chysalis.wand.mode.surface.tip": "Die zusammenhängende Bit-Oberfläche, die zu dir zeigt, wächst um ein Bit, jedes Bit im Material darunter, über Blockgrenzen hinweg. Bits überschreiben keine Bits.",
+  "chysalis.wand.mode.thicken.tip": "Die ganze Oberfläche des angeklickten Blocks auf dieser Seite wächst um die Meißelgröße (jetzt %s Bits), wenn nötig in den nächsten Block, jede Säule in ihrem Material.",
+  "chysalis.msg.wand_nothing": "Hier gibt es nichts zu extrudieren",
+  "chysalis.msg.not_enough_bits": "Nicht genug Bits: das braucht %s %s, du hast %s. Es wurde nichts gesetzt."
 }

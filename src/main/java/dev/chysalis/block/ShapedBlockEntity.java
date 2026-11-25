@@ -61,9 +61,22 @@ public class ShapedBlockEntity extends BlockEntity {
         return data;
     }
 
+    /** Server: the block's LIGHT follows its material (and how much of it the shape holds). */
+    public void syncLight() {
+        if (level == null || level.isClientSide() || data() == null) return;
+        BlockState st = getBlockState();
+        if (!st.hasProperty(dev.chysalis.logic.BitLight.LIGHT)) return;
+        int l = dev.chysalis.logic.BitLight.of(java.util.Map.of(data().material(),
+                Math.max(1, dev.chysalis.logic.ShapeTrade.smoothValue(data().shape()))));
+        if (st.getValue(dev.chysalis.logic.BitLight.LIGHT) != l) {
+            level.setBlock(worldPosition, st.setValue(dev.chysalis.logic.BitLight.LIGHT, l), Block.UPDATE_ALL);
+        }
+    }
+
     public void setData(Data d) {
         apply(d);
         setChanged();
+        syncLight();
         if (level != null && !level.isClientSide()) {
             BlockState st = getBlockState();
             level.sendBlockUpdated(worldPosition, st, st, Block.UPDATE_ALL);

@@ -42,6 +42,10 @@ public final class ModBlocks {
             FROSTED_GLASS_KEY, new dev.chysalis.block.FrostedGlassBlock(BlockBehaviour.Properties
                     .ofFullCopy(net.minecraft.world.level.block.Blocks.GLASS).setId(FROSTED_GLASS_KEY)));
 
+    /** Chiseled / shaped blocks shine with their glowing bits (BitLight). */
+    private static final java.util.function.ToIntFunction<net.minecraft.world.level.block.state.BlockState> LIGHT_OF =
+            st -> st.hasProperty(dev.chysalis.logic.BitLight.LIGHT) ? st.getValue(dev.chysalis.logic.BitLight.LIGHT) : 0;
+
     public static final ChiseledBlock CHISELED = Registry.register(BuiltInRegistries.BLOCK, CHISELED_KEY,
             new ChiseledBlock(BlockBehaviour.Properties.of()
                     .setId(CHISELED_KEY)
@@ -49,6 +53,7 @@ public final class ModBlocks {
                     .sound(SoundType.STONE)
                     .noOcclusion()
                     .forceSolidOn()
+                    .lightLevel(LIGHT_OF)
                     .dynamicShape()));
 
     /** Smooth shape from the Block Shaper (hardness 1 like the spec). */
@@ -59,6 +64,7 @@ public final class ModBlocks {
                     .sound(SoundType.STONE)
                     .noOcclusion()
                     .forceSolidOn()
+                    .lightLevel(LIGHT_OF)
                     .dynamicShape()));
 
     /** Invisible beam collision cell; unbreakable except with the Crowbar. */

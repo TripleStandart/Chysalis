@@ -62,9 +62,24 @@ public class ChiseledBlockEntity extends BlockEntity {
     public void setGrid(VoxelGrid<BlockState> newGrid) {
         applyGrid(newGrid.copy());
         setChanged();
+        syncLight();
         if (level != null && !level.isClientSide()) {
             BlockState st = getBlockState();
             level.sendBlockUpdated(worldPosition, st, st, Block.UPDATE_ALL);
+        }
+    }
+
+    /** Server: the block's LIGHT follows its glowing bits. */
+    public void syncLight() {
+        if (level == null || level.isClientSide()) return;
+        BlockState st = getBlockState();
+        if (!st.hasProperty(dev.chysalis.logic.BitLight.LIGHT)) return;
+        int[] counts = grid.counts();
+        java.util.Map<BlockState, Integer> bits = new java.util.HashMap<>();
+        for (int m = 1; m < counts.length; m++) if (counts[m] > 0) bits.merge(grid.palette().get(m - 1), counts[m], Integer::sum);
+        int l = dev.chysalis.logic.BitLight.of(bits);
+        if (st.getValue(dev.chysalis.logic.BitLight.LIGHT) != l) {
+            level.setBlock(worldPosition, st.setValue(dev.chysalis.logic.BitLight.LIGHT, l), Block.UPDATE_ALL);
         }
     }
 
@@ -106,6 +121,7 @@ public class ChiseledBlockEntity extends BlockEntity {
         VoxelGrid<BlockState> g = components.get(ModComponents.VOXELS);
         if (g != null) {
             applyGrid(g.copy());
+            syncLight();
             if (level != null && !level.isClientSide()) {
                 BlockState st = getBlockState();
                 level.sendBlockUpdated(worldPosition, st, st, Block.UPDATE_ALL);

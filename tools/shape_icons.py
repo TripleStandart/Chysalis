@@ -17,6 +17,8 @@ SHAPES = {
     "wall_gable_top": lambda a, b, c: (4 <= c) & (c <= 11) & (b < 16 - A(2 * a - 15) * 0.5),
     "wall_thin_smooth": lambda a, b, c: (4 <= c) & (c <= 11),
     "buttress": lambda a, b, c: (4 <= a) & (a <= 11) & (b <= 15 - c),
+    "cove_corner_in": lambda a, b, c: (a + 0.5) ** 2 + (c + 0.5) ** 2 + (b - 15.5) ** 2 >= 225,
+    "cove_corner_out": lambda a, b, c: np.maximum(0, 16 - np.sqrt((15.5 - a) ** 2 + (15.5 - c) ** 2)) ** 2 + (b - 15.5) ** 2 >= 225,
 }
 BASE = np.array([216, 184, 120], float)
 S = 96

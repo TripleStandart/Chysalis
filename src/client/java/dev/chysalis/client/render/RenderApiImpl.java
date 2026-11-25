@@ -34,6 +34,16 @@ public final class RenderApiImpl {
         return ChiselMesh.build(grid.copy(), view, pos).groups();
     }
 
+    public static List<ChiselMesh.Group> mesh(VoxelGrid<BlockState> grid, BlockAndTintGetter view, BlockPos pos,
+                                              Map<net.minecraft.core.Direction, VoxelGrid<BlockState>> neighbours) {
+        Object[] nb = new Object[6];
+        for (int d = 0; d < 6; d++) {
+            VoxelGrid<BlockState> g = neighbours.get(MaterialAppearance.DIRS[d]);
+            nb[d] = g != null ? g : net.minecraft.world.level.block.Blocks.AIR.defaultBlockState();
+        }
+        return ChiselMesh.build(grid.copy(), view, pos, nb).groups();
+    }
+
     public static void submit(List<ChiselMesh.Group> groups, PoseStack ps, SubmitNodeCollector collector, int light) {
         for (ChiselMesh.Group g : groups) {
             collector.submitCustomGeometry(ps, g.renderType(), (pose, vc) -> g.emit(pose, vc, light));

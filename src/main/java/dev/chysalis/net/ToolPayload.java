@@ -40,6 +40,8 @@ public record ToolPayload(int op, BlockPos pos, Vec3 hit, Direction face, Intera
     // Wrench on a box (pos = clicked block; optional box corners ax ay az bx by bz at the end):
     // move: dx dy dz (voxels) [corners]; region: axis, quarter turns, mirror (0/1) [corners]
     public static final int WRENCH_MOVE = 80, WRENCH_REGION = 81;
+    /** Chysalis Wand: mode, chisel size. */
+    public static final int WAND = 90;
 
     /** "I confirm these unusual blocks may be chiseled" (ints = block registry ids). */
     public static final int VOUCH = 60;
