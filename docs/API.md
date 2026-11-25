@@ -33,6 +33,9 @@ ChysalisApi.takeBits(player, cost); ChysalisApi.giveBits(player, bits);
 // bits of items and add-on blocks (since 0.3.5)
 ChysalisApi.registerBitSource(MY_ITEM, stack -> bitsPerMaterial);   // the Bitcrusher crushes it into these
 ChysalisApi.bitsOf(stack);                        // chiseled / shaped / bit / registered items, or null
+// skills (since 0.4.0): stage names "prefix:name" in chysalis-skills.json are asked here
+ChysalisApi.registerStageProvider("mystages", (serverPlayer, name) -> MyStages.has(serverPlayer, name));
+ChysalisApi.naturalIntensity(serverPlayer, "chisel");  // 0-100
 // wrench clicks on blocks Chysalis can't turn (since 0.3.9); first handler returning true takes it
 ChysalisApi.registerWrenchHandler((player, level, pos, state, face, action) -> false); // action TURN / TURN_BACK / MIRROR
 ```

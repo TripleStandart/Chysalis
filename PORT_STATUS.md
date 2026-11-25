@@ -1,4 +1,4 @@
-# Chysalis port status (v0.3.9)
+# Chysalis port status (v0.4.0)
 
 Written 2026-11-14 against Minecraft 26.3, Fabric Loader 0.20.1, Fabric API 0.163.0+26.3, Loom 1.17, Gradle 9.6.0, Java 25.
 Spec: `FEATURE_SPEC.md` (the complete description of the Luanti mod).
@@ -20,6 +20,13 @@ Spec: `FEATURE_SPEC.md` (the complete description of the Luanti mod).
 5. `AttachmentRegistry.create(id, builder -> builder.persistent(codec).initializer(...))`, `ServerLevel#getAttached/setAttached` - `BeamRegistry`
 6. `PayloadTypeRegistry.clientboundPlay()`
 7. `BlockAndTintGetter#getBrightness(LightLayer, BlockPos)` (beam light) - `ClientBeams.light`
+
+## 0.4.0: skills (History Stages) and natural chiseling
+
+- `config/chysalis-skills.json` (`logic/Skills`): per tool (chisel, bits, shaper, stamp, wand, wrench, beam, blueprint) `allowed`, `sizes`, `shapes` (brush shapes; shaper shape ids), `modes` (chisel carve/add/extrude/pad, bits place/extrude, shaper smooth/stepped, stamp copy/carve/reset, wand blocks/mirror/surface/thicken, wrench turn/mirror/move/box, beam place, blueprint copy/place), `natural` (0-100) and `locked`. `stages`: tiers applied in order once all their `stage` names are reached; a tier changes only the fields it lists. Stage names: plain = History Stages (reflection on `net.bananemdnsa.historystages.api.stage.StageStates`, `isUnlockedFor` / individual / global; no compile dependency) or a vanilla entity tag without it; `tag:`, `advancement:`, `hs:`, `!` negates. Add-ons: `ChysalisApi.registerStageProvider`.
+- Checked on the server for every action (`ChiselOps.handle`, `ToolOps.handle`): locked tools / modes / shapes refuse with a message, a locked size falls back to the nearest allowed one. Rules are polled every `check_every_ticks` (40) and synced to the client (`SkillsPayload`, `client/ClientSkills`): locked sizes / shapes / wand modes / shaper shapes are greyed out, sneak / aux cycling skips them.
+- **Natural chiseling** (`logic/Natural`): a "Natural: N%" button in the brush, shaper, stamp and wand screens (0/10/25/50/75/100, per tool, `ToolPayload.SKILL_NATURAL` 100; disabled while `locked`). Effects: chisel / bits / pad aim wobbles in the face plane and the size is sometimes one step off; brush edges come out ragged (voxels at the rim are left out, the centre stays); stamp imprints miss cells and smudge next to them, resets miss cells; shaper sometimes sets the shape down turned and roughens stepped shapes; wand layers are uneven and copied blocks lose voxels on their outside; blueprints too. Missing voxels are not paid for.
+- `/chysalis skills` lists your current rules, `/chysalis skills reload` (gamemaster) re-reads the file.
 
 ## 0.3.9: light, shading, Wand, fill protection, tub shapes
 
