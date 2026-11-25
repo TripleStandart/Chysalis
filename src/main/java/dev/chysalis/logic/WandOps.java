@@ -227,7 +227,22 @@ public final class WandOps {
             }
             if (open > 0 && Natural.skip(Math.min(1, open / 3.0))) gone.add(i);
         }
+        // ... and a few bits set down just beside it (same material as the neighbour)
+        java.util.Map<Integer, Integer> grow = new java.util.HashMap<>();
+        for (int i = 0; i < Voxels.SIZE; i++) {
+            if (raw[i] != 0) continue;
+            int x = Voxels.x(i), y = Voxels.y(i), z = Voxels.z(i);
+            int[][] n = {{1, 0, 0}, {-1, 0, 0}, {0, 1, 0}, {0, -1, 0}, {0, 0, 1}, {0, 0, -1}};
+            for (int[] d : n) {
+                int a = x + d[0], b = y + d[1], c = z + d[2];
+                if (Voxels.inside(a, b, c) && raw[Voxels.index(a, b, c)] != 0) {
+                    if (Natural.skipFlat(0.08)) grow.put(i, raw[Voxels.index(a, b, c)] & 0xFF);
+                    break;
+                }
+            }
+        }
         for (int i : gone) g.set(i, 0);
+        for (var e : grow.entrySet()) g.set(e.getKey(), e.getValue());
     }
 
     /** True if the voxel holds bits of a chiseled / chiselable block (not a foreign block). */

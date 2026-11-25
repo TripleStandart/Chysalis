@@ -62,7 +62,7 @@ public class BagScreen extends Screen {
             return;
         }
         w = Math.min(width - 10, 320);
-        h = Math.min(height - 10, 40 + ROWS * ROW_H + 84);
+        h = Math.min(height - 10, 40 + ROWS * ROW_H + 108);
         left = (width - w) / 2;
         top = (height - h) / 2;
         List<BagContents.Entry> rows = rows();
@@ -121,6 +121,7 @@ public class BagScreen extends Screen {
                 .bounds(left + 8 + bw, by, bw, 20).build());
         addRenderableWidget(Button.builder(Component.translatable("chysalis.brush.close"), b -> onClose())
                 .bounds(left + 10 + 2 * bw, by, bw, 20).build());
+        addRenderableWidget(ClientSkills.naturalButton(dev.chysalis.logic.Skills.Tool.BITS, left + 6, by + 24, w - 12, this::rebuildWidgets));
     }
 
     /** Material of the block under the crosshair (a chiseled block's main material). */
@@ -174,7 +175,7 @@ public class BagScreen extends Screen {
             int col = e.state().equals(sel) ? (e.count() == 0 ? 0xFFFF8060 : 0xFFFFE070) : e.count() == 0 ? 0xFF909090 : 0xFFFFFFFF;
             UiDraw.text(g, font, label, left + 26, y + 6, col);
         }
-        int fy = top + 78 + ROWS * ROW_H;
+        int fy = top + 102 + ROWS * ROW_H;
         for (String line : UiDraw.wrap(font, Component.translatable("chysalis.bag.footer").getString(), w - 12)) {
             if (fy > top + h - 9) break;
             UiDraw.text(g, font, line, left + 6, fy, 0xFF999999);

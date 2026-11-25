@@ -95,6 +95,38 @@ public final class Natural {
         return j >= 0 && j < all.length && allowed.test(all[j]) ? all[j] : size;
     }
 
+    /**
+     * An unsteady outline for a brush: rim cells (packed with Brush.pack) are sometimes left out and cells
+     * just outside the rim, in the clicked face's plane, sometimes join in. Returns the new cell list.
+     */
+    public static int[] outline(int[] packed, int axis, int cx, int cy, int cz, int size) {
+        if (!active()) return packed;
+        java.util.Set<Integer> in = new java.util.HashSet<>();
+        for (int p : packed) in.add(p);
+        java.util.LinkedHashSet<Integer> out = new java.util.LinkedHashSet<>();
+        for (int p : packed) {
+            if (!skip(edge(dev.chysalis.voxel.Brush.px(p), dev.chysalis.voxel.Brush.py(p), dev.chysalis.voxel.Brush.pz(p), cx, cy, cz, size))) out.add(p);
+        }
+        double chance = INTENSITY.get() / 100.0 * 0.3;
+        RandomSource r = RANDOM.get();
+        int[][] dirs = {{1, 0, 0}, {-1, 0, 0}, {0, 1, 0}, {0, -1, 0}, {0, 0, 1}, {0, 0, -1}};
+        for (int p : packed) {
+            int x = dev.chysalis.voxel.Brush.px(p), y = dev.chysalis.voxel.Brush.py(p), z = dev.chysalis.voxel.Brush.pz(p);
+            if (size > 2 && edge(x, y, z, cx, cy, cz, size) < 0.75) continue;
+            for (int[] d : dirs) {
+                if (d[axis] != 0) continue; // only sideways, in the face's plane
+                int a = x + d[0], b = y + d[1], c = z + d[2];
+                if (a < -16 || b < -16 || c < -16 || a > 47 || b > 47 || c > 47) continue;
+                int q = dev.chysalis.voxel.Brush.pack(a, b, c);
+                if (!in.contains(q) && r.nextDouble() < chance) out.add(q);
+            }
+        }
+        int[] res = new int[out.size()];
+        int k = 0;
+        for (int p : out) res[k++] = p;
+        return res;
+    }
+
     private static double clamp(double v, double lo, double hi) {
         return Math.max(lo, Math.min(hi, v));
     }

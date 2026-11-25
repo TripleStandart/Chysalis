@@ -232,6 +232,7 @@ public final class ChiselOps {
         int[] v = insideVoxel(pos, hit, face);
         int axis = axisOf(face);
         int[] brushSet = Brush.indices(v[0], v[1], v[2], axis, brush.size(), brush.shape());
+        if (Natural.active() && brush.extrude() == 0) brushSet = naturalIndices(brushSet, axis, v, brush.size());
         int[] set = brushSet, behind = brushSet;
         int blocks = 1;
         if (brush.extrude() > 0) {
@@ -255,7 +256,8 @@ public final class ChiselOps {
             for (int idx : i == 0 ? set : behind) {
                 BlockState m = grid.material(idx);
                 if (m == null) continue;
-                if (Natural.active() && Natural.skip(Natural.edge(Voxels.x(idx), Voxels.y(idx), Voxels.z(idx), v[0], v[1], v[2], brush.size()))) continue;
+                if (Natural.active() && brush.extrude() > 0
+                        && Natural.skip(Natural.edge(Voxels.x(idx), Voxels.y(idx), Voxels.z(idx), v[0], v[1], v[2], brush.size()))) continue;
                 counts.merge(m, 1, Integer::sum);
                 grid.set(idx, 0);
                 removed++;
@@ -272,6 +274,19 @@ public final class ChiselOps {
         }
         if (total > 0 && BitInventory.pays(player)) BitInventory.give(player, counts);
         return total;
+    }
+
+    /** Natural outline for an index set inside one block (cells pushed outside the block are dropped). */
+    private static int[] naturalIndices(int[] idx, int axis, int[] v, int size) {
+        int[] packed = new int[idx.length];
+        for (int i = 0; i < idx.length; i++) packed[i] = Brush.pack(Voxels.x(idx[i]), Voxels.y(idx[i]), Voxels.z(idx[i]));
+        int[] out = Natural.outline(packed, axis, v[0], v[1], v[2], size);
+        java.util.List<Integer> res = new java.util.ArrayList<>();
+        for (int p : out) {
+            int x = Brush.px(p), y = Brush.py(p), z = Brush.pz(p);
+            if (Voxels.inside(x, y, z)) res.add(Voxels.index(x, y, z));
+        }
+        return res.stream().mapToInt(Integer::intValue).toArray();
     }
 
     /**
@@ -421,7 +436,8 @@ public final class ChiselOps {
         }
         Map<BlockPos, VoxelGrid<BlockState>> grids = new java.util.HashMap<>();
         java.util.Set<BlockPos> refused = new java.util.HashSet<>();
-        for (int p : Brush.cells(tx, ty, tz, axis, brush.size(), brush.shape())) {
+        int[] cells = Natural.outline(Brush.cells(tx, ty, tz, axis, brush.size(), brush.shape()), axis, tx, ty, tz, brush.size());
+        for (int p : cells) {
             int x = Brush.px(p), y = Brush.py(p), z = Brush.pz(p);
             BlockPos bp = pos.offset(Math.floorDiv(x, 16), Math.floorDiv(y, 16), Math.floorDiv(z, 16));
             if (refused.contains(bp)) continue;
@@ -436,7 +452,6 @@ public final class ChiselOps {
             }
             int idx = Voxels.index(Math.floorMod(x, 16), Math.floorMod(y, 16), Math.floorMod(z, 16));
             if (!grid.isEmpty(idx)) continue;
-            if (Natural.active() && Natural.skip(Natural.edge(x, y, z, tx, ty, tz, brush.size()))) continue;
             int mi = grid.materialIndex(mat);
             if (mi < 0) {
                 flash(player, Component.translatable("chysalis.msg.palette_full"));
@@ -459,9 +474,9 @@ public final class ChiselOps {
         if (ChiselRules.isShaped(state) && level.getBlockEntity(pos) instanceof dev.chysalis.block.ShapedBlockEntity sbe) {
             var d = sbe.data();
             sbe.setData(switch (action) {
-                case MIRROR -> new dev.chysalis.block.ShapedBlockEntity.Data(d.material(), d.shape(), d.turn(), !d.flip());
-                case ROTATE_BACK -> new dev.chysalis.block.ShapedBlockEntity.Data(d.material(), d.shape(), d.turn() - 1, d.flip());
-                default -> new dev.chysalis.block.ShapedBlockEntity.Data(d.material(), d.shape(), d.turn() + 1, d.flip());
+                case MIRROR -> d.turned(d.turn(), !d.flip());
+                case ROTATE_BACK -> d.turned(d.turn() - 1, d.flip());
+                default -> d.turned(d.turn() + 1, d.flip());
             });
             sound(level, pos, d.material(), true);
             return true;

@@ -1,4 +1,4 @@
-# Chysalis port status (v0.4.0)
+# Chysalis port status (v0.4.1)
 
 Written 2026-11-14 against Minecraft 26.3, Fabric Loader 0.20.1, Fabric API 0.163.0+26.3, Loom 1.17, Gradle 9.6.0, Java 25.
 Spec: `FEATURE_SPEC.md` (the complete description of the Luanti mod).
@@ -20,6 +20,14 @@ Spec: `FEATURE_SPEC.md` (the complete description of the Luanti mod).
 5. `AttachmentRegistry.create(id, builder -> builder.persistent(codec).initializer(...))`, `ServerLevel#getAttached/setAttached` - `BeamRegistry`
 6. `PayloadTypeRegistry.clientboundPlay()`
 7. `BlockAndTintGetter#getBrightness(LightLayer, BlockPos)` (beam light) - `ClientBeams.light`
+
+## 0.4.1: natural shapes, shaper shapes by stage
+
+- Shaper shapes per stage: `shapes` in the shaper's rules takes shape ids or whole groups (`group:slopes`, `group:curves` ... see `ShapeExpr.GROUPS`); locked ones are greyed out in the menu (the default file has an example tier).
+- Natural chiseling no longer turns shapes. Smooth shapes come out dented: `ShapedBlockEntity.Data` has `rough` (intensity) and `seed`; `SmoothMesh.roughened` subdivides the non-boundary triangles twice and moves their points by smooth value noise (4-voxel lattice, up to 2 voxels at 100%), fading to zero at the block boundary so neighbours still meet. Unit test `roughenedShapesStayInsideAndKeepTheirBoundary`. Picking the block up gives a normal (perfect) shaped item.
+- Stepped shapes, wand copies and blueprints: rim voxels drop out and a few bits are set down beside the surface (`WandOps.roughen`).
+- Chisel / bits / pad outline (`Natural.outline`): rim cells sometimes missing and cells just outside the rim (in the face plane) sometimes added, also for single bits; extra bits cost bits.
+- Natural button in the Bit Bag screen too (Bits rules; the brush screen opened with bits / bag uses them as well).
 
 ## 0.4.0: skills (History Stages) and natural chiseling
 

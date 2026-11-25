@@ -330,6 +330,101 @@ public final class SmoothMesh {
         return out;
     }
 
+    /**
+     * Natural chiseling for smooth shapes: the curved / sloped surface (not the flat faces on the block's
+     * sides) is subdivided and its inner vertices pushed by up to two voxels at full intensity, the same way
+     * for the same seed. Vertices on the block's boundary stay put, so neighbouring blocks still meet.
+     * Input and output are in block coordinates [0,1]^3 (see {@link #oriented}).
+     */
+    public static List<Tri> roughened(List<Tri> in, int intensity, int seed) {
+        if (intensity <= 0) return in;
+        float amp = intensity / 100f * (2f / 16f);
+        List<Tri> fine = new ArrayList<>();
+        for (Tri t : in) {
+            if (onBoundaryPlane(t)) fine.add(t);
+            else split(t, 2, fine);
+        }
+        List<Tri> out = new ArrayList<>(fine.size());
+        for (Tri t : fine) {
+            float[] a = push(t.p0(), amp, seed), b = push(t.p1(), amp, seed), c = push(t.p2(), amp, seed);
+            float[] n = normal(a, b, c);
+            out.add(new Tri(a, b, c, n == null ? t.n() : n));
+        }
+        return out;
+    }
+
+    private static boolean onBoundaryPlane(Tri t) {
+        for (int ax = 0; ax < 3; ax++) {
+            for (float v : new float[]{0f, 1f}) {
+                if (Math.abs(t.p0()[ax] - v) < 1e-4 && Math.abs(t.p1()[ax] - v) < 1e-4 && Math.abs(t.p2()[ax] - v) < 1e-4) return true;
+            }
+        }
+        return false;
+    }
+
+    private static void split(Tri t, int levels, List<Tri> out) {
+        if (levels == 0) {
+            out.add(t);
+            return;
+        }
+        float[] ab = mid(t.p0(), t.p1()), bc = mid(t.p1(), t.p2()), ca = mid(t.p2(), t.p0());
+        split(new Tri(t.p0(), ab, ca, t.n()), levels - 1, out);
+        split(new Tri(ab, t.p1(), bc, t.n()), levels - 1, out);
+        split(new Tri(ca, bc, t.p2(), t.n()), levels - 1, out);
+        split(new Tri(ab, bc, ca, t.n()), levels - 1, out);
+    }
+
+    private static float[] mid(float[] a, float[] b) {
+        return new float[]{(a[0] + b[0]) * .5f, (a[1] + b[1]) * .5f, (a[2] + b[2]) * .5f};
+    }
+
+    /** Smooth dents: value noise on a 4-voxel lattice, fading out towards the block's boundary. */
+    private static float[] push(float[] p, float amp, int seed) {
+        float d = 1;
+        for (float v : p) d = Math.min(d, Math.min(v, 1 - v));
+        if (d < 1e-4f) return p; // on the block's boundary: fixed
+        float fade = Math.min(1f, d / 0.15f);
+        fade = fade * fade * (3 - 2 * fade);
+        float[] q = new float[3];
+        for (int ax = 0; ax < 3; ax++) {
+            float n = noise(p[0] * 4, p[1] * 4, p[2] * 4, seed * 3 + ax);
+            q[ax] = Math.max(0f, Math.min(1f, p[ax] + n * amp * fade));
+        }
+        return q;
+    }
+
+    /** Value noise in -1..1 (trilinear, smoothstepped), deterministic for (position, seed). */
+    private static float noise(float x, float y, float z, int seed) {
+        int x0 = (int) Math.floor(x), y0 = (int) Math.floor(y), z0 = (int) Math.floor(z);
+        float fx = x - x0, fy = y - y0, fz = z - z0;
+        fx = fx * fx * (3 - 2 * fx);
+        fy = fy * fy * (3 - 2 * fy);
+        fz = fz * fz * (3 - 2 * fz);
+        float r = 0;
+        for (int i = 0; i < 8; i++) {
+            int dx = i & 1, dy = (i >> 1) & 1, dz = (i >> 2) & 1;
+            float w = (dx == 1 ? fx : 1 - fx) * (dy == 1 ? fy : 1 - fy) * (dz == 1 ? fz : 1 - fz);
+            r += w * lattice(x0 + dx, y0 + dy, z0 + dz, seed);
+        }
+        return r;
+    }
+
+    private static float lattice(int x, int y, int z, int seed) {
+        long h = seed * 0x9E3779B97F4A7C15L + x * 0xBF58476D1CE4E5B9L + y * 0x94D049BB133111EBL + z * 0xD6E8FEB86659FD93L;
+        h ^= h >>> 31;
+        h *= 0x9E3779B97F4A7C15L;
+        h ^= h >>> 29;
+        return ((h >>> 40) / (float) (1L << 24)) * 2f - 1f;
+    }
+
+    private static float[] normal(float[] a, float[] b, float[] c) {
+        float e1x = b[0] - a[0], e1y = b[1] - a[1], e1z = b[2] - a[2];
+        float e2x = c[0] - a[0], e2y = c[1] - a[1], e2z = c[2] - a[2];
+        float x = e1y * e2z - e1z * e2y, y = e1z * e2x - e1x * e2z, z = e1x * e2y - e1y * e2x;
+        float l = (float) Math.sqrt(x * x + y * y + z * z);
+        return l < 1e-9f ? null : new float[]{x / l, y / l, z / l};
+    }
+
     private static float[] shift(float[] p) {
         return new float[]{p[0] + .5f, p[1] + .5f, p[2] + .5f};
     }

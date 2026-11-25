@@ -267,7 +267,6 @@ public final class ToolOps {
         }
         BlockState mat = src.main();
         int turn = ShapeExpr.turnFromYaw(player.getYRot());
-        if (Natural.skipFlat(0.35)) turn += player.getRandom().nextBoolean() ? 1 : -1; // unsteady: set down turned
         boolean flip = p.face() == Direction.DOWN;
         boolean smooth = smoothPage && shape.smooth();
         int target = ShapeTrade.targetCount(shape.id(), smooth, turn, flip);
@@ -282,7 +281,8 @@ public final class ToolOps {
         if (smooth) {
             level.setBlock(pos, ModBlocks.SHAPED.defaultBlockState(), Block.UPDATE_ALL);
             if (level.getBlockEntity(pos) instanceof ShapedBlockEntity be) {
-                be.setData(new ShapedBlockEntity.Data(mat, shape.id(), turn, flip));
+                // natural chiseling: the smooth surface comes out dented (seeded per block)
+                be.setData(new ShapedBlockEntity.Data(mat, shape.id(), turn, flip, Natural.intensity(), player.getRandom().nextInt()));
             }
         } else {
             byte[] mask = ShapeExpr.oriented(shape, turn, flip, ChysalisConfig.shaperDetail);
