@@ -138,7 +138,8 @@ public class ShapedBlockEntity extends BlockEntity {
     protected void applyImplicitComponents(DataComponentGetter components) {
         super.applyImplicitComponents(components);
         ShapedData sd = components.get(ModComponents.SHAPED);
-        if (sd != null) apply(new Data(sd.material(), sd.shape(), data.turn(), data.flip()));
+        if (sd != null) apply(new Data(sd.material(), sd.shape(), data.turn(), data.flip(), sd.rough(),
+                sd.rough() > 0 ? (int) net.minecraft.util.Mth.getSeed(worldPosition) : 0));
     }
 
     /**

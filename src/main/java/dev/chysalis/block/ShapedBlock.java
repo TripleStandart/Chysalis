@@ -54,7 +54,7 @@ public class ShapedBlock extends Block implements EntityBlock {
         BlockEntity be = params.getOptionalParameter(LootContextParams.BLOCK_ENTITY);
         if (be instanceof ShapedBlockEntity sbe) {
             ItemStack stack = new ItemStack(ModItems.SHAPED_BLOCK);
-            stack.set(ModComponents.SHAPED, new ShapedData(sbe.data().material(), sbe.data().shape()));
+            stack.set(ModComponents.SHAPED, new ShapedData(sbe.data().material(), sbe.data().shape(), sbe.data().rough()));
             return List.of(stack);
         }
         return List.of();

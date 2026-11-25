@@ -29,9 +29,20 @@ public class ShapedBlockItem extends BlockItem {
         InteractionResult r = super.place(context);
         if (!context.getLevel().isClientSide()
                 && context.getLevel().getBlockEntity(context.getClickedPos()) instanceof ShapedBlockEntity be) {
-            be.setData(new ShapedBlockEntity.Data(sd.material(), sd.shape(), turn, flip));
+            // an imperfect (naturally chiseled) shape stays as imperfect, with a new pattern each time
+            be.setData(new ShapedBlockEntity.Data(sd.material(), sd.shape(), turn, flip, sd.rough(),
+                    sd.rough() > 0 ? context.getLevel().getRandom().nextInt() : 0));
         }
         return r;
+    }
+
+    @Override
+    public void appendHoverText(ItemStack stack, TooltipContext context, net.minecraft.world.item.component.TooltipDisplay display,
+                                java.util.function.Consumer<Component> tooltip, net.minecraft.world.item.TooltipFlag flag) {
+        ShapedData sd = stack.get(ModComponents.SHAPED);
+        if (sd != null && sd.rough() > 0) {
+            tooltip.accept(Component.translatable("chysalis.shaped.rough", sd.rough()).withStyle(net.minecraft.ChatFormatting.GRAY));
+        }
     }
 
     @Override
