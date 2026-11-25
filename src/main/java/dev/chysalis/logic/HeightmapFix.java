@@ -10,7 +10,7 @@ import java.util.Queue;
 import java.util.concurrent.ConcurrentLinkedQueue;
 
 /**
- * Chiseled and shaped blocks block rain since 0.3.7 (they count as solid). Heightmaps saved before that
+ * Chiseled and shaped blocks block rain since 0.3.8 (tag #minecraft:blocks_motion_in_heightmap). Heightmaps saved before that
  * still let rain through until the column changes, so every loaded chiseled / shaped block re-checks its
  * column once, a tick after it loads (never while its chunk is still loading).
  */
