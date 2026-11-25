@@ -1,4 +1,4 @@
-# Chysalis port status (v0.3.8)
+# Chysalis port status (v0.3.9)
 
 Written 2026-11-14 against Minecraft 26.3, Fabric Loader 0.20.1, Fabric API 0.163.0+26.3, Loom 1.17, Gradle 9.6.0, Java 25.
 Spec: `FEATURE_SPEC.md` (the complete description of the Luanti mod).
@@ -20,6 +20,17 @@ Spec: `FEATURE_SPEC.md` (the complete description of the Luanti mod).
 5. `AttachmentRegistry.create(id, builder -> builder.persistent(codec).initializer(...))`, `ServerLevel#getAttached/setAttached` - `BeamRegistry`
 6. `PayloadTypeRegistry.clientboundPlay()`
 7. `BlockAndTintGetter#getBrightness(LightLayer, BlockPos)` (beam light) - `ClientBeams.light`
+
+## 0.3.9: light, shading, Wand, fill protection, tub shapes
+
+- **Shading**: inset (non-boundary) faces of chiseled meshes get voxel ambient occlusion baked into the vertex colour (`BakedShape.shadow`: filled voxels among the 4 in front of each corner), so carved walls, steps and recesses get corner shadows again; engine AO stays on for boundary faces only. Works the same with Sodium (it is in the baked colour).
+- **Glowing bits**: chiseled and shaped blocks have a `light` blockstate property (0-15) set from their bits (`logic/BitLight`: per material, emission scaled by the cube root of its share, a quarter block of glowstone already gives full light). Old saves are fixed when the block loads (`HeightmapFix`).
+- **Glass seams in free meshes**: `ChiselMesh.build(grid, level, pos)` now looks at the neighbours too; new API overload `ChysalisRender.mesh(grid, view, pos, Map<Direction, VoxelGrid>)` gives explicit neighbours (Unfurl's moving door halves).
+- **Fill protection**: adding bits (chisel right-click, bits, pad, Wand) is all-or-nothing. If the carried bits (bag, inventory, vaults in range) can't pay the whole shape nothing is placed and "Not enough bits: need N x, have M" is shown.
+- **Across block borders**: the chisel's add brush (FREE / SPHERE) spills into neighbouring blocks (air, replaceable, chiselable or chiseled) instead of being clipped; the clicked block's material is used; reach and protection are checked per block. Right-clicking a plain chiselable block grows it.
+- **Chysalis Wand** (`item/WandItem`, `logic/WandOps`, `client/WandScreen`, recipe amethyst / chisel / stick): right-click a face. Modes: *Blocks* (copy the clicked blocks onto the empty layer in front, chiseled ones with their pattern, up to `wand_max_blocks` 64, same kind as clicked), *Mirror* (the same, pattern mirrored along the face's axis), *Surface* (one bit layer on the connected exposed surface, across blocks, up to `wand_max_bits` 8192), *Thicken* (all exposed voxels of the clicked block grow by the chisel size). Bits never overwrite bits, materials are kept, all-or-nothing. Green outline preview. Sneak + right-click / options key = modes. `ToolPayload.WAND` 90.
+- **Shaper**: `cove_corner_in` (bowl, joins two coves at an inside corner: a tub corner) and `cove_corner_out` (a cove turned round an outside corner), stepped and smooth, in the Curves group.
+- **API**: `WrenchHandler` / `ChysalisApi.registerWrenchHandler` - add-ons get Wrench clicks on blocks Chysalis can't turn (Propagate uses it for manual overrides).
 
 ## 0.3.8: rain
 
