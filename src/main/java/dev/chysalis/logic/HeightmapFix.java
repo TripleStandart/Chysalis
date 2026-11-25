@@ -46,7 +46,7 @@ public final class HeightmapFix {
                     continue;
                 }
                 BlockState st = chunk.getBlockState(p.pos());
-                if (!st.blocksMotion()) continue;
+                if (!Heightmap.Types.MOTION_BLOCKING.isOpaque().test(st)) continue;
                 int x = p.pos().getX() & 15, z = p.pos().getZ() & 15;
                 chunk.getOrCreateHeightmapUnprimed(Heightmap.Types.MOTION_BLOCKING).update(x, p.pos().getY(), z, st);
                 chunk.getOrCreateHeightmapUnprimed(Heightmap.Types.MOTION_BLOCKING_NO_LEAVES).update(x, p.pos().getY(), z, st);
