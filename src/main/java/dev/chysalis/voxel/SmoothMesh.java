@@ -220,6 +220,13 @@ public final class SmoothMesh {
 
     private static double T(double z) { return z + .5; }
 
+    /** Cove profile height at distance t (0..1) from the low edge; flat floor below 0, full wall past 1. */
+    private static double cove(double t) {
+        if (t <= 0) return 0;
+        if (t >= 1) return 1;
+        return 1 - Math.sqrt(1 - t * t);
+    }
+
     private static final double[] EDGE = {-.5, .5}, MID = {-.5, 0, .5};
     private static final Map<String, Supplier<SmoothMesh>> FACTORIES = new HashMap<>();
     private static final Map<String, SmoothMesh> CACHE = new java.util.concurrent.ConcurrentHashMap<>();
@@ -242,6 +249,8 @@ public final class SmoothMesh {
         FACTORIES.put("pyramid_tall", () -> heightfield((x, z) -> 1 - 2 * Math.max(Math.abs(x), Math.abs(z)), MID, MID));
         FACTORIES.put("curve_convex", () -> heightfield((x, z) -> Math.sqrt(Math.max(0, 1 - Math.pow(1 - T(z), 2))), EDGE, frange(-.5, .5, 12)));
         FACTORIES.put("curve_concave", () -> heightfield((x, z) -> 1 - Math.sqrt(Math.max(0, 1 - T(z) * T(z))), EDGE, frange(-.5, .5, 12)));
+        FACTORIES.put("cove_corner_in", () -> heightfield((x, z) -> cove(Math.hypot(T(x), T(z))), frange(-.5, .5, 12), frange(-.5, .5, 12)));
+        FACTORIES.put("cove_corner_out", () -> heightfield((x, z) -> cove(1 - Math.hypot(1 - T(x), 1 - T(z))), frange(-.5, .5, 12), frange(-.5, .5, 12)));
         FACTORIES.put("pillar_round", () -> cylinder(.45, 20));
         FACTORIES.put("cone", () -> cone(20));
         FACTORIES.put("sphere", () -> sphere(.47, 0, 10, 20, false));

@@ -80,6 +80,8 @@
   "chysalis.shape.dome": "Dome",
   "chysalis.shape.arch": "Arch",
   "chysalis.shape.curve_convex": "Curve (round)",
+  "chysalis.shape.cove_corner_in": "Cove, inner corner",
+  "chysalis.shape.cove_corner_out": "Cove, outer corner",
   "chysalis.shape.curve_concave": "Curve (cove)",
   "chysalis.shape.wall_thin": "Thin wall",
   "chysalis.shape.shallow_1": "Shallow 1:4 (1/4)",

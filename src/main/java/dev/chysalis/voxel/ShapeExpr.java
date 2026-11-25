@@ -60,6 +60,10 @@ public final class ShapeExpr {
         add("arch", "Arch", false, (a, b, c) -> !(sq(a - 7.5) + sq(b + 0.5) < 49));
         add("curve_convex", "Curve (round)", true, (a, b, c) -> sq(15.5 - c) + sq(b + 0.5) <= 256);
         add("curve_concave", "Curve (cove)", true, (a, b, c) -> sq(c + 0.5) + sq(b - 15.5) >= 225);
+        // tub corners: join two coves meeting at 90 degrees (inner = bowl, outer = cove turned round a corner)
+        add("cove_corner_in", "Cove, inner corner", true, (a, b, c) -> sq(a + 0.5) + sq(c + 0.5) + sq(b - 15.5) >= 225);
+        add("cove_corner_out", "Cove, outer corner", true,
+                (a, b, c) -> sq(Math.max(0, 16 - Math.sqrt(sq(15.5 - a) + sq(15.5 - c)))) + sq(b - 15.5) >= 225);
         add("wall_thin", "Thin wall", false, (a, b, c) -> 6 <= c && c <= 9);
         // sloped walls: carved from both sides (a tilted plate / band) - spec addendum 0.2.7
         add("slant_thin", "Sloped wall 45 (thin)", true, (a, b, c) -> Math.abs(b - c) < 4);
@@ -87,7 +91,7 @@ public final class ShapeExpr {
                 "slant_high", "diag_wall", "diag_wall_thick", "buttress"));
         GROUPS.put("corners", List.of("corner_out", "corner_in"));
         GROUPS.put("roofs", List.of("gable", "gable_steep", "pyramid", "pyramid_tall"));
-        GROUPS.put("curves", List.of("curve_convex", "curve_concave", "arch"));
+        GROUPS.put("curves", List.of("curve_convex", "curve_concave", "cove_corner_in", "cove_corner_out", "arch"));
         GROUPS.put("round", List.of("pillar_round", "cone", "sphere", "dome"));
         GROUPS.put("stairs", List.of("stairs_2", "stairs_4", "stairs_8"));
         GROUPS.put("walls", List.of("wall_thin", "wall_thin_smooth", "wall_slope_top", "wall_gable_top",
@@ -97,7 +101,7 @@ public final class ShapeExpr {
     /** Smooth page: Full block first, then the smooth shapes in the spec's order. */
     public static final List<String> SMOOTH_PAGE = List.of("full", "slope", "gentle_low", "gentle_high",
             "shallow_1", "shallow_2", "shallow_3", "shallow_4", "steep_low", "steep_high", "corner_out", "corner_in",
-            "gable", "gable_steep", "pyramid", "pyramid_tall", "curve_convex", "curve_concave", "pillar_round",
+            "gable", "gable_steep", "pyramid", "pyramid_tall", "curve_convex", "curve_concave", "cove_corner_in", "cove_corner_out", "pillar_round",
             "cone", "sphere", "dome", "slant_thin", "slant_thick", "slant_gentle", "slant_steep", "slant_low",
             "slant_high", "diag_wall", "diag_wall_thick", "buttress", "wall_thin_smooth", "wall_slope_top",
             "wall_gable_top");

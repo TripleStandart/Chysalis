@@ -1,4 +1,6 @@
 {
+  "chysalis.shape.cove_corner_in": "Hohlkehle, Innenecke",
+  "chysalis.shape.cove_corner_out": "Hohlkehle, Außenecke",
   "itemGroup.chysalis": "Chysalis",
   "item.chysalis.chisel": "Meißel",
   "item.chysalis.chisel.tip1": "Linksklick: Voxel mit dem Pinsel abtragen",
