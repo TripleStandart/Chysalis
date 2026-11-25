@@ -26,6 +26,12 @@ import java.util.List;
  * atomically because shape queries may run off-thread) and, on the client, the cached render mesh.
  */
 public class ChiseledBlockEntity extends BlockEntity {
+    @Override
+    public void setLevel(net.minecraft.world.level.Level level) {
+        super.setLevel(level);
+        dev.chysalis.logic.HeightmapFix.queue(level, worldPosition); // old heightmaps let rain through
+    }
+
     private static final String KEY = "chysalis";
 
     private VoxelGrid<BlockState> grid = VoxelGrid.empty();

@@ -10,6 +10,19 @@ public final class ClientTools {
     /** Start point of the beam being placed, or null. */
     public static double[] beamStart;
 
+    // ---- wrench: mode, step and the box selection (corners a, b; b null while choosing)
+    public enum WrenchMode { TURN, MOVE }
+    public static WrenchMode wrenchMode = WrenchMode.TURN;
+    public static int wrenchStep = 1;
+    public static net.minecraft.core.BlockPos selA, selB;
+
+    /** The selection's corners as payload ints (empty if there is no complete box). */
+    public static int[] selection() {
+        if (selA == null) return new int[0];
+        net.minecraft.core.BlockPos b = selB != null ? selB : selA;
+        return new int[]{selA.getX(), selA.getY(), selA.getZ(), b.getX(), b.getY(), b.getZ()};
+    }
+
     private ClientTools() {}
 
     /**

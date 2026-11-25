@@ -48,6 +48,7 @@ public final class ModBlocks {
                     .strength(1.5f, 6.0f)
                     .sound(SoundType.STONE)
                     .noOcclusion()
+                    .forceSolidOn()
                     .dynamicShape()));
 
     /** Smooth shape from the Block Shaper (hardness 1 like the spec). */
@@ -57,6 +58,7 @@ public final class ModBlocks {
                     .strength(1.0f, 6.0f)
                     .sound(SoundType.STONE)
                     .noOcclusion()
+                    .forceSolidOn()
                     .dynamicShape()));
 
     /** Invisible beam collision cell; unbreakable except with the Crowbar. */
@@ -66,6 +68,7 @@ public final class ModBlocks {
                     .strength(-1.0f, 3_600_000.0f)
                     .sound(SoundType.WOOD)
                     .noOcclusion()
+                    .forceSolidOn()
                     .dynamicShape()));
 
     private ModBlocks() {}

@@ -37,6 +37,9 @@ public record ToolPayload(int op, BlockPos pos, Vec3 hit, Direction face, Intera
     public static final int CRUSHER_BLOCKS = 70, CRUSHER_BITS = 71, CRUSHER_TOGGLE = 72, CRUSHER_INPUT = 73;
     // Bit Vault (pos = the vault): take bits (state id), set output (state id, -1 = most), store all bit items
     public static final int VAULT_TAKE = 75, VAULT_OUTPUT = 76, VAULT_STORE = 77;
+    // Wrench on a box (pos = clicked block; optional box corners ax ay az bx by bz at the end):
+    // move: dx dy dz (voxels) [corners]; region: axis, quarter turns, mirror (0/1) [corners]
+    public static final int WRENCH_MOVE = 80, WRENCH_REGION = 81;
 
     /** "I confirm these unusual blocks may be chiseled" (ints = block registry ids). */
     public static final int VOUCH = 60;

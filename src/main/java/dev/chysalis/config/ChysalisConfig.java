@@ -40,6 +40,8 @@ public final class ChysalisConfig {
     public static boolean crusherMakeBlocks = true, crusherBitsOut = false;
     /** Bit Vault: bits per material, number of materials, reach for building from it (0 = off). */
     public static int vaultCapacity = 4096 * 64, vaultMaterials = 32, vaultRange = 6;
+    /** Wrench: largest box (blocks per side) that can be moved or turned at once. */
+    public static int wrenchMaxBlocks = 8;
 
     private ChysalisConfig() {}
 
@@ -66,6 +68,7 @@ public final class ChysalisConfig {
         p.setProperty("vault_capacity", Integer.toString(vaultCapacity));
         p.setProperty("vault_materials", Integer.toString(vaultMaterials));
         p.setProperty("vault_range", Integer.toString(vaultRange));
+        p.setProperty("wrench_max_blocks", Integer.toString(wrenchMaxBlocks));
         return p;
     }
 
@@ -106,6 +109,7 @@ public final class ChysalisConfig {
         vaultCapacity = intProp(p, "vault_capacity", vaultCapacity, 4096, 4096 * 4096);
         vaultMaterials = intProp(p, "vault_materials", vaultMaterials, 1, 256);
         vaultRange = intProp(p, "vault_range", vaultRange, 0, 32);
+        wrenchMaxBlocks = intProp(p, "wrench_max_blocks", wrenchMaxBlocks, 1, 16);
         save();
     }
 
