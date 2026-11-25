@@ -42,6 +42,8 @@ public record ToolPayload(int op, BlockPos pos, Vec3 hit, Direction face, Intera
     public static final int WRENCH_MOVE = 80, WRENCH_REGION = 81;
     /** Chysalis Wand: mode, chisel size. */
     public static final int WAND = 90;
+    /** Natural chiseling intensity the player picked: arg0 = Skills.Tool ordinal, arg1 = 0-100 (-1 = rules default). */
+    public static final int SKILL_NATURAL = 100;
 
     /** "I confirm these unusual blocks may be chiseled" (ints = block registry ids). */
     public static final int VOUCH = 60;

@@ -58,6 +58,7 @@ public class StampScreen extends Screen {
                 .bounds(bx, y + 48, bw, 20).build());
         addRenderableWidget(Button.builder(Component.translatable("chysalis.stamp.clear"), b -> send(ToolPayload.STAMP_CLEAR))
                 .bounds(bx, y + 72, bw, 20).build());
+        addRenderableWidget(ClientSkills.naturalButton(dev.chysalis.logic.Skills.Tool.STAMP, bx, y + 96, bw, this::rebuildWidgets));
         addRenderableWidget(Button.builder(Component.translatable("chysalis.brush.close"), b -> onClose())
                 .bounds(bx, y + 16 * pix - 20, bw, 20).build());
     }

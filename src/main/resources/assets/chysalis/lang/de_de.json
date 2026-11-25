@@ -132,5 +132,22 @@
   "chysalis.wand.mode.surface.tip": "Die zusammenhängende Bit-Oberfläche, die zu dir zeigt, wächst um ein Bit, jedes Bit im Material darunter, über Blockgrenzen hinweg. Bits überschreiben keine Bits.",
   "chysalis.wand.mode.thicken.tip": "Die ganze Oberfläche des angeklickten Blocks auf dieser Seite wächst um die Meißelgröße (jetzt %s Bits), wenn nötig in den nächsten Block, jede Säule in ihrem Material.",
   "chysalis.msg.wand_nothing": "Hier gibt es nichts zu extrudieren",
-  "chysalis.msg.not_enough_bits": "Nicht genug Bits: das braucht %s %s, du hast %s. Es wurde nichts gesetzt."
+  "chysalis.msg.not_enough_bits": "Nicht genug Bits: das braucht %s %s, du hast %s. Es wurde nichts gesetzt.",
+  "chysalis.msg.skill_tool": "Du kannst %s noch nicht benutzen",
+  "chysalis.msg.skill_mode": "Du kannst \"%2$s\" mit %1$s noch nicht benutzen",
+  "chysalis.msg.skill_shape": "Du kannst die Form %3$s mit %1$s noch nicht benutzen",
+  "chysalis.msg.skill_size": "Dir steht noch keine Größe dieses Werkzeugs offen",
+  "chysalis.msg.natural_locked": "Dein natürliches Meißeln hängt von deinem Fortschritt ab",
+  "chysalis.natural.button": "Natürlich: %s",
+  "chysalis.natural.off": "aus",
+  "chysalis.natural.tip": "Natürliches Meißeln: eine unruhige Hand. Ziel und Größe schwanken etwas, Kanten werden unregelmäßig. Klicken schaltet 0 / 10 / 25 / 50 / 75 / 100 % durch.",
+  "chysalis.natural.locked": "Hängt von deinem Fortschritt (Stages) ab; du kannst es nicht selbst ändern.",
+  "chysalis.skill.tool.chisel": "den Meißel",
+  "chysalis.skill.tool.bits": "Bits",
+  "chysalis.skill.tool.shaper": "den Blockformer",
+  "chysalis.skill.tool.stamp": "den Stempel",
+  "chysalis.skill.tool.wand": "den Chysalis-Zauberstab",
+  "chysalis.skill.tool.wrench": "den Schraubenschlüssel",
+  "chysalis.skill.tool.beam": "das Balkenwerkzeug",
+  "chysalis.skill.tool.blueprint": "die Blaupause"
 }

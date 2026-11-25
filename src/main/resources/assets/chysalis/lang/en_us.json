@@ -423,5 +423,22 @@
   "chysalis.wand.mode.surface.tip": "The connected surface of bits facing you grows by one bit, each bit taking the material under it, across block borders. Bits never overwrite bits.",
   "chysalis.wand.mode.thicken.tip": "The clicked block's whole surface on this side grows by the chisel size (%s bits now), into the next block if needed, each column in its own material.",
   "chysalis.msg.wand_nothing": "Nothing to extrude here",
-  "chysalis.msg.not_enough_bits": "Not enough bits: this needs %s %s, you have %s. Nothing was placed."
+  "chysalis.msg.not_enough_bits": "Not enough bits: this needs %s %s, you have %s. Nothing was placed.",
+  "chysalis.msg.skill_tool": "You can't use the %s yet",
+  "chysalis.msg.skill_mode": "You can't use \"%2$s\" with the %1$s yet",
+  "chysalis.msg.skill_shape": "You can't use the %3$s shape with the %1$s yet",
+  "chysalis.msg.skill_size": "No size of this tool is open to you yet",
+  "chysalis.msg.natural_locked": "Your natural chiseling is set by your progress",
+  "chysalis.natural.button": "Natural: %s",
+  "chysalis.natural.off": "off",
+  "chysalis.natural.tip": "Natural chiseling: an unsteady hand. Aim and size wobble a little and the edges come out ragged. Click to step through 0 / 10 / 25 / 50 / 75 / 100%.",
+  "chysalis.natural.locked": "Set by your progress (stages); you can't change it yourself.",
+  "chysalis.skill.tool.chisel": "Chisel",
+  "chysalis.skill.tool.bits": "Bits",
+  "chysalis.skill.tool.shaper": "Block Shaper",
+  "chysalis.skill.tool.stamp": "Stamp",
+  "chysalis.skill.tool.wand": "Chysalis Wand",
+  "chysalis.skill.tool.wrench": "Wrench",
+  "chysalis.skill.tool.beam": "Beam Tool",
+  "chysalis.skill.tool.blueprint": "Blueprint"
 }

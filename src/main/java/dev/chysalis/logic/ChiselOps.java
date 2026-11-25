@@ -60,19 +60,52 @@ public final class ChiselOps {
         if (!new AABB(pos).inflate(0.02).contains(p.hit())) return;
 
         ItemStack stack = player.getItemInHand(p.hand());
-        BrushSettings brush = BrushSettings.of(p);
+        BrushSettings brush0 = BrushSettings.of(p);
+        boolean wrenching = p.action() == Action.ROTATE || p.action() == Action.ROTATE_BACK || p.action() == Action.MIRROR;
+        Skills.Tool tool = wrenching ? Skills.Tool.WRENCH : p.action() == Action.PLACE ? Skills.Tool.BITS : Skills.Tool.CHISEL;
+        String mode = switch (p.action()) {
+            case CARVE -> "carve";
+            case RESTORE -> "add";
+            case PLACE -> "place";
+            case MIRROR -> "mirror";
+            default -> "turn";
+        };
+        if (!Skills.allow(player, tool, mode, wrenching ? null : brush0.shape().name())) return;
+        if (!wrenching && brush0.extrude() > 0 && !Skills.allow(player, tool, "extrude", null)) return;
+        Vec3 hit = p.hit();
+        int natural = 0;
+        net.minecraft.util.RandomSource random = Skills.random(player);
+        if (!wrenching) {
+            Skills.Skill skill = Skills.of(player, tool);
+            int size = skill.fitSize(brush0.size(), Brush.SIZES);
+            if (size < 0) {
+                flash(player, Component.translatable("chysalis.msg.skill_size"));
+                return;
+            }
+            natural = Skills.natural(player, tool);
+            size = Natural.size(size, Brush.SIZES, skill::size, natural, random);
+            hit = Natural.aim(pos, hit, p.face(), size, natural, random);
+            brush0 = new BrushSettings(size, brush0.shape(), brush0.extrude());
+        }
+        BrushSettings brush = brush0;
+        Vec3 aim = hit;
+        Natural.run(natural, random, () -> dispatch(player, level, pos, aim, p, brush, stack));
+    }
+
+    private static void dispatch(ServerPlayer player, ServerLevel level, BlockPos pos, Vec3 hit, ChiselActionPayload p,
+                                 BrushSettings brush, ItemStack stack) {
         switch (p.action()) {
             case CARVE -> {
-                if (stack.getItem() instanceof ChiselItem && carve(player, level, pos, p.hit(), p.face(), brush) > 0) {
+                if (stack.getItem() instanceof ChiselItem && carve(player, level, pos, hit, p.face(), brush) > 0) {
                     stack.hurtAndBreak(1, player, ServerCompat.slot(p.hand()));
                 }
             }
             case RESTORE -> {
-                if (stack.getItem() instanceof ChiselItem && restore(player, level, pos, p.hit(), p.face(), brush) > 0) {
+                if (stack.getItem() instanceof ChiselItem && restore(player, level, pos, hit, p.face(), brush) > 0) {
                     stack.hurtAndBreak(1, player, ServerCompat.slot(p.hand()));
                 }
             }
-            case PLACE -> place(player, level, pos, p.hit(), p.face(), brush, stack);
+            case PLACE -> place(player, level, pos, hit, p.face(), brush, stack);
             case ROTATE, ROTATE_BACK, MIRROR -> {
                 if (stack.getItem() instanceof WrenchItem && wrench(player, level, pos, p.face(), p.action())) {
                     stack.hurtAndBreak(1, player, ServerCompat.slot(p.hand()));
@@ -222,6 +255,7 @@ public final class ChiselOps {
             for (int idx : i == 0 ? set : behind) {
                 BlockState m = grid.material(idx);
                 if (m == null) continue;
+                if (Natural.active() && Natural.skip(Natural.edge(Voxels.x(idx), Voxels.y(idx), Voxels.z(idx), v[0], v[1], v[2], brush.size()))) continue;
                 counts.merge(m, 1, Integer::sum);
                 grid.set(idx, 0);
                 removed++;
@@ -372,6 +406,7 @@ public final class ChiselOps {
                 }
                 int placed = 0;
                 for (int idx : i == 0 ? set : behind) {
+                    if (Natural.active() && Natural.skip(Natural.edge(Voxels.x(idx), Voxels.y(idx), Voxels.z(idx), tx, ty, tz, brush.size()))) continue;
                     if (grid.isEmpty(idx)) {
                         grid.set(idx, mi);
                         placed++;
@@ -401,6 +436,7 @@ public final class ChiselOps {
             }
             int idx = Voxels.index(Math.floorMod(x, 16), Math.floorMod(y, 16), Math.floorMod(z, 16));
             if (!grid.isEmpty(idx)) continue;
+            if (Natural.active() && Natural.skip(Natural.edge(x, y, z, tx, ty, tz, brush.size()))) continue;
             int mi = grid.materialIndex(mat);
             if (mi < 0) {
                 flash(player, Component.translatable("chysalis.msg.palette_full"));
