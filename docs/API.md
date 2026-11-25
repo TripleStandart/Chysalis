@@ -54,7 +54,12 @@ ChysalisApi.registerGridSource(id, (materials, params) -> grid);      // both si
 ChysalisApi.placeRecipe(chunk, pos, id, List.of(stone, ...), params);  // ProtoChunk during world gen
 ChysalisApi.placeRecipe(level, pos, id, materials, params);            // live level (server)
 ChysalisApi.recipeSource(level, pos); ChysalisApi.recipeMaterials(level, pos); ChysalisApi.recipeParams(level, pos); // null once edited
+ChysalisApi.registerRecipeShape(id, (materials, params) -> voxelShape);  // collision without bits (0.5.1, optional)
+ChysalisRender.registerRecipeRenderer(id, (materials, params, emitter, view, pos, cull) -> true); // client (0.5.1, optional)
 ```
+
+With a recipe renderer the chunk mesher hands the recipe to it instead of the bits, so recipe blocks are
+drawn without ever building their 4096 voxels on the client; return false to get the normal voxel mesh.
 
 ### Add-on blocks made of bits (since 0.3.5)
 

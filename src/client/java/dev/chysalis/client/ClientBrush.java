@@ -38,6 +38,8 @@ public final class ClientBrush {
     public static boolean panelRight = true;
     /** First-person tool animations (Punchy!-style). */
     public static boolean animations = true;
+    /** Draw chiseled / shaped blocks with block entity renderers too (only for renderers without FRAPI). Restart. */
+    public static boolean fallbackRenderer = false;
     /** Vanilla / Punchy! arm swing on tool use: 0 = auto (only when animations are off), 1 = on, 2 = off. */
     public static int armSwing = 0;
     /** Animation strength in percent (50..150). */
@@ -70,6 +72,7 @@ public final class ClientBrush {
             glassFrames = Math.floorMod(Integer.parseInt(p.getProperty("glass_frames", "0")), 4);
             panelRight = Boolean.parseBoolean(p.getProperty("panel_right", "true"));
             animations = Boolean.parseBoolean(p.getProperty("animations", "true"));
+            fallbackRenderer = Boolean.parseBoolean(p.getProperty("fallback_renderer", "false"));
             armSwing = Math.floorMod(Integer.parseInt(p.getProperty("arm_swing", "0")), 3);
             animStrength = Math.max(50, Math.min(150, Integer.parseInt(p.getProperty("anim_strength", "100"))));
         } catch (IOException | NumberFormatException e) {
@@ -95,6 +98,7 @@ public final class ClientBrush {
         p.setProperty("glass_frames", Integer.toString(glassFrames));
         p.setProperty("panel_right", Boolean.toString(panelRight));
         p.setProperty("animations", Boolean.toString(animations));
+        p.setProperty("fallback_renderer", Boolean.toString(fallbackRenderer));
         p.setProperty("arm_swing", Integer.toString(armSwing));
         p.setProperty("anim_strength", Integer.toString(animStrength));
         try (Writer w = Files.newBufferedWriter(file())) {

@@ -123,4 +123,33 @@ public final class ChysalisRender {
     public static void registerItemPreview(Identifier id, ItemPreview source) {
         RenderApiImpl.registerItemPreview(id, source);
     }
+
+    // ---- recipe renderers (0.5.1) ----------------------------------------------------------------
+
+    /**
+     * Draws recipe blocks of a grid source in the chunk mesh straight from their recipe, without building
+     * their bits (e.g. a smooth surface for world-generated terrain). Return false to fall back to the
+     * normal voxel mesh for that block.
+     * @since 0.5.1
+     */
+    @FunctionalInterface
+    public interface RecipeRenderer {
+        boolean emit(java.util.List<net.minecraft.world.level.block.state.BlockState> materials, int[] params,
+                     net.fabricmc.fabric.api.client.renderer.v1.mesh.QuadEmitter emitter,
+                     net.minecraft.client.renderer.block.BlockAndTintGetter view, net.minecraft.core.BlockPos pos,
+                     java.util.function.Predicate<net.minecraft.core.Direction> cullTest);
+    }
+
+    private static final java.util.Map<Identifier, RecipeRenderer> RECIPE_RENDERERS = new java.util.concurrent.ConcurrentHashMap<>();
+
+    /** Registers a recipe renderer (client init). @since 0.5.1 */
+    public static void registerRecipeRenderer(Identifier source, RecipeRenderer renderer) {
+        RECIPE_RENDERERS.put(source, renderer);
+        dev.chysalis.block.GridRecipe.markRendered(source);
+    }
+
+    /** Internal: the renderer for a source, or null. */
+    public static RecipeRenderer recipeRenderer(Identifier source) {
+        return RECIPE_RENDERERS.get(source);
+    }
 }

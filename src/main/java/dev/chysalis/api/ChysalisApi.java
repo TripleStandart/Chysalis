@@ -112,7 +112,7 @@ public final class ChysalisApi {
      */
     public static @Nullable BlockState mainMaterial(BlockGetter level, BlockPos pos) {
         var be = level.getBlockEntity(pos);
-        if (be instanceof ChiseledBlockEntity c) return c.gridView().dominantMaterial();
+        if (be instanceof ChiseledBlockEntity c) return c.mainMaterial();
         if (be instanceof ShapedBlockEntity s && s.data() != null) return s.data().material();
         if (be instanceof BitHolder h) return largest(h.chysalisBits());
         return null;
@@ -284,6 +284,16 @@ public final class ChysalisApi {
     }
 
     // ---- recipe blocks (0.5.0) ---------------------------------------------------------------------
+
+    /**
+     * Collision / outline shape of a source's recipe blocks, computed from the recipe without building
+     * the bits (both sides). Much cheaper for blocks that are only walked on. Optional.
+     * @since 0.5.1
+     */
+    public static void registerRecipeShape(net.minecraft.resources.Identifier id,
+                                           java.util.function.BiFunction<java.util.List<BlockState>, int[], net.minecraft.world.phys.shapes.VoxelShape> shape) {
+        dev.chysalis.block.GridRecipe.registerShape(id, shape);
+    }
 
     /**
      * Registers a grid source for recipe blocks (both sides: the client builds the bits for drawing).

@@ -96,7 +96,7 @@ public final class ChiselRules {
                 net.minecraft.world.level.Level level = player.level();
                 BlockState st = level.getBlockState(pos);
                 if (isChiseled(st) && level.getBlockEntity(pos) instanceof dev.chysalis.block.ChiseledBlockEntity be) {
-                    st = be.gridView().dominantMaterial();
+                    st = be.mainMaterial();
                 }
                 if (st != null && !st.isAir() && !isChiseled(st) && !isShaped(st) && !isBeam(st)) {
                     BlockRules.set(st.getBlock(), false);
