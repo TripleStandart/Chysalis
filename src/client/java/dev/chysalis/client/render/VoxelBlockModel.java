@@ -54,6 +54,14 @@ public final class VoxelBlockModel extends WrapperBlockStateModel {
                           RandomSource random, Predicate<@Nullable Direction> cullTest) {
         try {
             Object data = blockView.getBlockEntityRenderData(pos);
+            if (data instanceof dev.chysalis.block.GridRecipe r) {
+                var renderer = dev.chysalis.api.client.ChysalisRender.recipeRenderer(r.source());
+                if (renderer != null && renderer.emit(r.materials(), r.params(), emitter, blockView, pos, cullTest::test)) {
+                    active = true;
+                    return;
+                }
+                data = r.build(); // the renderer declined: draw the bits
+            }
             BakedShape shape = null;
             if (data instanceof VoxelGrid<?> g) shape = BakedShape.of((VoxelGrid<BlockState>) g, blockView, pos);
             else if (data instanceof ShapedBlockEntity.Data d) shape = BakedShape.of(d, blockView, pos);

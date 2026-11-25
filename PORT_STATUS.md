@@ -1,4 +1,4 @@
-# Chysalis port status (v0.5.0)
+# Chysalis port status (v0.5.1)
 
 Written 2026-11-14 against Minecraft 26.3, Fabric Loader 0.20.1, Fabric API 0.163.0+26.3, Loom 1.17, Gradle 9.6.0, Java 25.
 Spec: `FEATURE_SPEC.md` (the complete description of the Luanti mod).
@@ -20,6 +20,17 @@ Spec: `FEATURE_SPEC.md` (the complete description of the Luanti mod).
 5. `AttachmentRegistry.create(id, builder -> builder.persistent(codec).initializer(...))`, `ServerLevel#getAttached/setAttached` - `BeamRegistry`
 6. `PayloadTypeRegistry.clientboundPlay()`
 7. `BlockAndTintGetter#getBrightness(LightLayer, BlockPos)` (beam light) - `ClientBeams.light`
+
+## 0.5.1: performance with many chiseled blocks
+
+- Block entity renderers for chiseled / shaped blocks are no longer registered (client setting
+  `fallback_renderer=false` in `config/chysalis-client.properties`; only needed for renderers without the Fabric
+  Rendering API, Sodium 0.6+ has it). Registered, Minecraft visited every chiseled block every frame just to find
+  out the chunk mesh had drawn it: with world-generated terrain that is thousands per chunk.
+- Recipe blocks: `ChysalisApi.registerRecipeShape` (collision from the recipe, no bits) and
+  `ChysalisRender.registerRecipeRenderer` (draws the block from the recipe; `getRenderData` returns the recipe
+  for such sources), so untouched world-gen terrain never builds its voxels on the client and only builds them
+  on the server when edited or mined. Mining speed, `mainMaterial` and chisel rules use the recipe's main material.
 
 ## 0.5.0: recipe blocks (for Ripen world generation)
 

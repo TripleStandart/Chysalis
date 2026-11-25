@@ -62,9 +62,32 @@ public class ChiseledBlockEntity extends BlockEntity {
     }
 
     public VoxelShape shape() {
+        GridRecipe r = recipe;
+        if (r != null && !built) {
+            // recipe blocks with a shape source never need their bits for collision
+            VoxelShape s = recipeShape;
+            if (s == null) {
+                s = r.shape();
+                if (s == null) {
+                    ensureBuilt();
+                    return shape;
+                }
+                recipeShape = s;
+            }
+            return s;
+        }
         ensureBuilt();
         return shape;
     }
+
+    /** Main material without building the bits of a recipe block. */
+    public BlockState mainMaterial() {
+        GridRecipe r = recipe;
+        if (r != null) return r.mainMaterial();
+        return gridView().dominantMaterial();
+    }
+
+    private volatile VoxelShape recipeShape;
 
     /** The world-generation recipe, or null once the block was edited (or for any other chiseled block). */
     public GridRecipe recipe() {
@@ -74,6 +97,7 @@ public class ChiseledBlockEntity extends BlockEntity {
     /** Turns this block into a recipe block (world generation / add-ons). Bits are built on first use. */
     public void setRecipe(GridRecipe r) {
         this.recipe = r;
+        this.recipeShape = null;
         this.built = false;
         this.clientMesh = null;
         setChanged();
@@ -157,6 +181,7 @@ public class ChiseledBlockEntity extends BlockEntity {
         var r = input.read(RECIPE_KEY, GridRecipe.CODEC);
         if (r.isPresent()) {
             this.recipe = r.get();
+            this.recipeShape = null;
             this.built = false;
             this.clientMesh = null;
             remeshClient();
@@ -188,6 +213,8 @@ public class ChiseledBlockEntity extends BlockEntity {
      * which Fabric API injects into every BlockEntity (no @Override so a package move can't break the build).
      */
     public Object getRenderData() {
+        GridRecipe r = recipe;
+        if (r != null && r.rendered()) return r; // drawn by the add-on's recipe renderer: no bits needed
         ensureBuilt();
         return grid;
     }

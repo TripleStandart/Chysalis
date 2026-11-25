@@ -30,6 +30,33 @@ public record GridRecipe(Identifier source, List<BlockState> materials, int[] pa
     ).apply(i, GridRecipe::new));
 
     private static final Map<Identifier, GridSource> SOURCES = new ConcurrentHashMap<>();
+    private static final Map<Identifier, java.util.function.BiFunction<List<BlockState>, int[], net.minecraft.world.phys.shapes.VoxelShape>> SHAPES = new ConcurrentHashMap<>();
+    /** Sources with a client recipe renderer: their blocks hand the recipe (not bits) to the chunk mesher. */
+    private static final java.util.Set<Identifier> RENDERED = java.util.concurrent.ConcurrentHashMap.newKeySet();
+
+    public static void registerShape(Identifier id, java.util.function.BiFunction<List<BlockState>, int[], net.minecraft.world.phys.shapes.VoxelShape> shape) {
+        SHAPES.put(id, shape);
+    }
+
+    public static void markRendered(Identifier id) {
+        RENDERED.add(id);
+    }
+
+    public boolean rendered() {
+        return RENDERED.contains(source);
+    }
+
+    /** Collision / outline shape straight from the recipe, or null (then it is built from the bits). */
+    public net.minecraft.world.phys.shapes.VoxelShape shape() {
+        var f = SHAPES.get(source);
+        if (f == null) return null;
+        try {
+            return f.apply(materials, params);
+        } catch (RuntimeException e) {
+            Chysalis.LOG.error("Chysalis: recipe shape {} failed", source, e);
+            return null;
+        }
+    }
     private static volatile boolean warnedMissing;
 
     public static void register(Identifier id, GridSource source) {

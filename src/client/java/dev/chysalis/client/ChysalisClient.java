@@ -17,8 +17,13 @@ public final class ChysalisClient implements ClientModInitializer {
         ChiselGate.init();
         // Performance: chiseled and shaped blocks are baked into the chunk mesh (BERs are only a fallback).
         dev.chysalis.client.render.VoxelBlockModel.register();
-        BlockEntityRenderers.register(ModBlockEntities.CHISELED, ChiseledBlockRenderer::new);
-        BlockEntityRenderers.register(ModBlockEntities.SHAPED, ShapedBlockRenderer::new);
+        // The block entity renderers are only a fallback for renderers without Fabric Rendering API support
+        // (Sodium 0.6+ supports it). Registered, Minecraft visits every chiseled block every frame even though
+        // the chunk mesh already drew it: with world-generated terrain that is thousands per chunk.
+        if (ClientBrush.fallbackRenderer) {
+            BlockEntityRenderers.register(ModBlockEntities.CHISELED, ChiseledBlockRenderer::new);
+            BlockEntityRenderers.register(ModBlockEntities.SHAPED, ShapedBlockRenderer::new);
+        }
         dev.chysalis.client.render.ItemPreviews.register();
         ClientInput.init();
         WorldOverlays.init();

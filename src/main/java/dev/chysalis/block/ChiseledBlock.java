@@ -48,7 +48,7 @@ public class ChiseledBlock extends Block implements EntityBlock {
     @Override
     protected float getDestroyProgress(BlockState state, Player player, BlockGetter level, BlockPos pos) {
         if (level.getBlockEntity(pos) instanceof ChiseledBlockEntity be) {
-            BlockState main = be.gridView().dominantMaterial();
+            BlockState main = be.mainMaterial();
             if (main != null) return main.getDestroyProgress(player, level, pos);
         }
         return super.getDestroyProgress(state, player, level, pos);
