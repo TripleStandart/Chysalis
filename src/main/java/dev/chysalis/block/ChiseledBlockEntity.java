@@ -30,7 +30,17 @@ public class ChiseledBlockEntity extends BlockEntity {
     public void setLevel(net.minecraft.world.level.Level level) {
         super.setLevel(level);
         // old heightmaps let rain through; recipe blocks are newer than that fix (and thousands load per chunk)
-        if (recipe == null) dev.chysalis.logic.HeightmapFix.queue(level, worldPosition);
+        if (recipe == null && !heightmapChecked) dev.chysalis.logic.HeightmapFix.queue(level, worldPosition);
+    }
+
+    /** Set once the old-heightmap / light check ran for this block (0.6.0: it used to run on every load). */
+    private volatile boolean heightmapChecked;
+
+    public void markHeightmapChecked() {
+        if (!heightmapChecked) {
+            heightmapChecked = true;
+            setChanged();
+        }
     }
 
     private static final String KEY = "chysalis";
@@ -173,11 +183,13 @@ public class ChiseledBlockEntity extends BlockEntity {
         GridRecipe r = recipe;
         if (r != null) output.store(RECIPE_KEY, GridRecipe.CODEC, r);
         else output.store(KEY, ChiselCodecs.GRID, grid);
+        if (heightmapChecked) output.putBoolean("chysalis_hm", true);
     }
 
     @Override
     protected void loadAdditional(ValueInput input) {
         super.loadAdditional(input);
+        heightmapChecked = input.getBooleanOr("chysalis_hm", false);
         var r = input.read(RECIPE_KEY, GridRecipe.CODEC);
         if (r.isPresent()) {
             this.recipe = r.get();

@@ -347,4 +347,23 @@ public final class ChysalisApi {
     public static java.util.@Nullable List<BlockState> recipeMaterials(BlockGetter level, BlockPos pos) {
         return level.getBlockEntity(pos) instanceof ChiseledBlockEntity be && be.recipe() != null ? be.recipe().materials() : null;
     }
+
+    // ---- state-shaped blocks (0.6.0) ---------------------------------------------------------------
+
+    private static final Map<Block, BlockBits> BLOCK_BITS = new java.util.concurrent.ConcurrentHashMap<>();
+
+    /**
+     * Lets Chysalis tools work a block whose shape is stored in its block state (no block entity): it is
+     * read as {@link BlockBits#material} bits in the shape of {@link BlockBits#mask} and becomes a normal
+     * chiseled block on the first edit.
+     * @since 0.6.0
+     */
+    public static void registerBlockBits(Block block, BlockBits bits) {
+        BLOCK_BITS.put(block, bits);
+    }
+
+    /** The bit description of a state-shaped block, or null. @since 0.6.0 */
+    public static @Nullable BlockBits blockBits(BlockState state) {
+        return BLOCK_BITS.isEmpty() ? null : BLOCK_BITS.get(state.getBlock());
+    }
 }
