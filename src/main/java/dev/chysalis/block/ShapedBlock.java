@@ -38,6 +38,9 @@ public class ShapedBlock extends Block implements EntityBlock {
 
     @Override
     protected VoxelShape getShape(BlockState state, BlockGetter level, BlockPos pos, CollisionContext context) {
+        // world generation (mob spawning, features) asks across chunk borders, where block entities can't be read
+        // safely (vanilla logs an error per read); a full block is a fine stand-in there
+        if (level instanceof net.minecraft.server.level.WorldGenRegion) return Shapes.block();
         return level.getBlockEntity(pos) instanceof ShapedBlockEntity be ? be.shape() : Shapes.block();
     }
 

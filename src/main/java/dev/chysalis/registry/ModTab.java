@@ -29,7 +29,7 @@ public final class ModTab {
                     // a few sample bit stacks so creative players can try placing right away
                     for (var block : new net.minecraft.world.level.block.Block[]{
                             Blocks.STONE, Blocks.OAK_PLANKS, Blocks.GLASS, Blocks.GRASS_BLOCK, Blocks.GOLD_BLOCK}) {
-                        ItemStack bits = new ItemStack(ModItems.BIT, 64);
+                        ItemStack bits = new ItemStack(ModItems.BIT); // creative tabs only take single items (26.3)
                         bits.set(ModComponents.BIT_MATERIAL, block.defaultBlockState());
                         output.accept(bits);
                     }

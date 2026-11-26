@@ -1,4 +1,4 @@
-# Chysalis port status (v0.6.0)
+# Chysalis port status (v0.6.1)
 
 Written 2026-11-14 against Minecraft 26.3, Fabric Loader 0.20.1, Fabric API 0.163.0+26.3, Loom 1.17, Gradle 9.6.0, Java 25.
 Spec: `FEATURE_SPEC.md` (the complete description of the Luanti mod).
@@ -20,6 +20,14 @@ Spec: `FEATURE_SPEC.md` (the complete description of the Luanti mod).
 5. `AttachmentRegistry.create(id, builder -> builder.persistent(codec).initializer(...))`, `ServerLevel#getAttached/setAttached` - `BeamRegistry`
 6. `PayloadTypeRegistry.clientboundPlay()`
 7. `BlockAndTintGetter#getBrightness(LightLayer, BlockPos)` (beam light) - `ClientBeams.light`
+
+## 0.6.1: world-generation fix
+
+- Chiseled / shaped blocks answer shape queries from world generation (`WorldGenRegion`: mob spawning, features)
+  with a full block instead of reading their block entity across chunk borders (vanilla logged "unsafe terrain
+  read" errors by the thousand and "Tried to access a block entity before it was created").
+- Creative tab: sample bit stacks are single items (26.3 refuses stacks > 1; the whole Chysalis tab and its JEI
+  entries were missing).
 
 ## 0.6.0: state-shaped add-on blocks
 
