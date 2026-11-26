@@ -1,5 +1,7 @@
 package dev.chysalis.logic;
 
+import dev.chysalis.api.ChysalisApi;
+
 import dev.chysalis.Chysalis;
 import dev.chysalis.registry.ModBlocks;
 import dev.chysalis.voxel.VoxelGrid;
@@ -159,6 +161,7 @@ public final class ChiselRules {
     public static Verdict verdict(BlockGetter level, BlockPos pos, BlockState state, boolean allowPartial) {
         if (state.isAir()) return Verdict.deny("chysalis.why.air");
         if (isChiseled(state)) return OK_EXPLICIT;
+        if (ChysalisApi.blockBits(state) != null) return OK_EXPLICIT; // state-shaped add-on block (0.6.0)
         if (isShaped(state)) return Verdict.deny("chysalis.why.shaped");
         if (isBeam(state)) return Verdict.deny("chysalis.why.beam");
         if (!state.getFluidState().isEmpty()) return Verdict.deny("chysalis.why.fluid");
@@ -246,6 +249,8 @@ public final class ChiselRules {
 
     /** Voxel mask (1 = solid) of a block's visible (outline) shape, rounded to the voxel grid. */
     public static byte[] shapeMask(BlockGetter level, BlockPos pos, BlockState state) {
+        var bits = ChysalisApi.blockBits(state);
+        if (bits != null) return bits.mask(state).clone();
         byte[] v = new byte[Voxels.SIZE];
         for (AABB box : state.getShape(level, pos).toAabbs()) {
             int x0 = r(box.minX), x1 = r(box.maxX), y0 = r(box.minY), y1 = r(box.maxY), z0 = r(box.minZ), z1 = r(box.maxZ);
@@ -262,6 +267,14 @@ public final class ChiselRules {
 
     /** Voxel data of a plain chiselable block: full grid, or its shape for partial blocks. */
     public static VoxelGrid<BlockState> gridOf(BlockGetter level, BlockPos pos, BlockState state) {
+        var bits = ChysalisApi.blockBits(state);
+        if (bits != null) {
+            VoxelGrid<BlockState> g = VoxelGrid.empty();
+            int mi = g.materialIndex(bits.material(state));
+            byte[] mask = bits.mask(state);
+            for (int i = 0; i < Voxels.SIZE; i++) if (mask[i] != 0) g.set(i, mi);
+            return g;
+        }
         if (isFull(level, pos, state)) return VoxelGrid.filled(state);
         VoxelGrid<BlockState> g = VoxelGrid.empty();
         int mi = g.materialIndex(state);

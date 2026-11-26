@@ -1,4 +1,4 @@
-# Chysalis port status (v0.5.1)
+# Chysalis port status (v0.6.0)
 
 Written 2026-11-14 against Minecraft 26.3, Fabric Loader 0.20.1, Fabric API 0.163.0+26.3, Loom 1.17, Gradle 9.6.0, Java 25.
 Spec: `FEATURE_SPEC.md` (the complete description of the Luanti mod).
@@ -20,6 +20,15 @@ Spec: `FEATURE_SPEC.md` (the complete description of the Luanti mod).
 5. `AttachmentRegistry.create(id, builder -> builder.persistent(codec).initializer(...))`, `ServerLevel#getAttached/setAttached` - `BeamRegistry`
 6. `PayloadTypeRegistry.clientboundPlay()`
 7. `BlockAndTintGetter#getBrightness(LightLayer, BlockPos)` (beam light) - `ClientBeams.light`
+
+## 0.6.0: state-shaped add-on blocks
+
+- `ChysalisApi.registerBlockBits(Block, BlockBits)`: an add-on block whose shape lives in its block state (Ripen's
+  generated terrain since Ripen 0.4.0: no block entity at all) is read by every Chysalis tool as bits of
+  `BlockBits#material` in the shape of `BlockBits#mask`, and becomes a normal chiseled block on the first edit.
+  No extra "loosen" click. Whole-block tools (Stamp, Wrench) still want full blocks.
+- The one-time old-heightmap / light check of chiseled blocks is remembered per block (`chysalis_hm`); before,
+  it ran again for every chiseled block on every chunk load.
 
 ## 0.5.1: performance with many chiseled blocks
 

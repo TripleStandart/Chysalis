@@ -61,6 +61,18 @@ ChysalisRender.registerRecipeRenderer(id, (materials, params, emitter, view, pos
 With a recipe renderer the chunk mesher hands the recipe to it instead of the bits, so recipe blocks are
 drawn without ever building their 4096 voxels on the client; return false to get the normal voxel mesh.
 
+### State-shaped blocks (since 0.6.0)
+
+A block whose shape is stored in its block state (no block entity) can be worked with Chysalis tools like
+a chiseled block: register what it is made of, and the first edit turns it into a normal chiseled block.
+
+```java
+ChysalisApi.registerBlockBits(myBlock, new BlockBits() {
+    public BlockState material(BlockState s) { return Blocks.STONE.defaultBlockState(); }
+    public byte[] mask(BlockState s) { return masks[index(s)]; } // 4096, x + 16 * (y + 16 * z), 1 = solid
+});
+```
+
 ### Add-on blocks made of bits (since 0.3.5)
 
 A block entity that implements `dev.chysalis.api.BitHolder#chysalisBits()` is treated like a chiseled

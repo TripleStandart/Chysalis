@@ -49,7 +49,10 @@ public final class HeightmapFix {
                 // blocks saved before glowing bits shone (0.3.9): set their light once
                 if (!p.level().isClientSide()) {
                     var be = chunk.getBlockEntity(p.pos());
-                    if (be instanceof dev.chysalis.block.ChiseledBlockEntity c) c.syncLight();
+                    if (be instanceof dev.chysalis.block.ChiseledBlockEntity c) {
+                        c.syncLight();
+                        c.markHeightmapChecked();
+                    }
                     else if (be instanceof dev.chysalis.block.ShapedBlockEntity s) s.syncLight();
                     st = chunk.getBlockState(p.pos());
                 }
