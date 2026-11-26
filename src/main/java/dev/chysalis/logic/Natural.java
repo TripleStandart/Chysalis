@@ -6,9 +6,9 @@ import net.minecraft.util.RandomSource;
 import net.minecraft.world.phys.Vec3;
 
 /**
- * Natural chiseling: an unsteady hand. While an action runs inside {@link #run}, tools ask here whether to
- * leave out a voxel (more likely at the edge of what they make), and before it the aim and size wobble.
- * Intensity 0 changes nothing.
+ * Natural chiseling: an unsteady hand. Each action is imperfect only with probability intensity/100
+ * ({@link #roll}); then the aim slips a voxel or so and the size may be one step off (chisel, bits, pad,
+ * stamp), smooth shapes get dents, copies chip at corners. Intensity 0 changes nothing.
  */
 public final class Natural {
     private Natural() {}
@@ -27,6 +27,15 @@ public final class Natural {
             INTENSITY.set(before);
             RANDOM.set(r0);
         }
+    }
+
+    /**
+     * Whether this one action comes out imperfect at all: with probability intensity/100 the intensity is
+     * kept, otherwise 0 (the action does exactly what was aimed). At 10% nine actions in ten are exact.
+     */
+    public static int roll(int intensity, RandomSource r) {
+        int i = Skills.clampNatural(intensity);
+        return i > 0 && r.nextInt(100) < i ? i : 0;
     }
 
     public static int intensity() {
@@ -61,9 +70,10 @@ public final class Natural {
 
     /** Random whole-voxel offset along each axis in the face's plane, up to r. */
     public static int[] wobble(Direction face, int size, int intensity, RandomSource r) {
-        int reach = (int) Math.round(intensity / 100.0 * Math.max(1, size / 2.0));
         int[] o = new int[3];
-        if (reach <= 0) return o;
+        if (intensity <= 0) return o;
+        // a small slip: one voxel, up to a quarter of the brush at full intensity
+        int reach = Math.max(1, (int) Math.round(intensity / 100.0 * size / 4.0));
         int axis = face.getAxis().ordinal();
         for (int a = 0; a < 3; a++) if (a != axis) o[a] = r.nextInt(2 * reach + 1) - reach;
         return o;
@@ -88,43 +98,11 @@ public final class Natural {
 
     /** Sometimes a size one step off (still one the player may use). */
     public static int size(int size, int[] all, java.util.function.IntPredicate allowed, int intensity, RandomSource r) {
-        if (intensity <= 0 || r.nextDouble() >= intensity / 250.0) return size;
+        if (intensity <= 0 || r.nextDouble() >= 0.25 + intensity / 400.0) return size;
         int i = java.util.Arrays.binarySearch(all, size);
         if (i < 0) return size;
         int j = i + (r.nextBoolean() ? 1 : -1);
         return j >= 0 && j < all.length && allowed.test(all[j]) ? all[j] : size;
-    }
-
-    /**
-     * An unsteady outline for a brush: rim cells (packed with Brush.pack) are sometimes left out and cells
-     * just outside the rim, in the clicked face's plane, sometimes join in. Returns the new cell list.
-     */
-    public static int[] outline(int[] packed, int axis, int cx, int cy, int cz, int size) {
-        if (!active()) return packed;
-        java.util.Set<Integer> in = new java.util.HashSet<>();
-        for (int p : packed) in.add(p);
-        java.util.LinkedHashSet<Integer> out = new java.util.LinkedHashSet<>();
-        for (int p : packed) {
-            if (!skip(edge(dev.chysalis.voxel.Brush.px(p), dev.chysalis.voxel.Brush.py(p), dev.chysalis.voxel.Brush.pz(p), cx, cy, cz, size))) out.add(p);
-        }
-        double chance = INTENSITY.get() / 100.0 * 0.3;
-        RandomSource r = RANDOM.get();
-        int[][] dirs = {{1, 0, 0}, {-1, 0, 0}, {0, 1, 0}, {0, -1, 0}, {0, 0, 1}, {0, 0, -1}};
-        for (int p : packed) {
-            int x = dev.chysalis.voxel.Brush.px(p), y = dev.chysalis.voxel.Brush.py(p), z = dev.chysalis.voxel.Brush.pz(p);
-            if (size > 2 && edge(x, y, z, cx, cy, cz, size) < 0.75) continue;
-            for (int[] d : dirs) {
-                if (d[axis] != 0) continue; // only sideways, in the face's plane
-                int a = x + d[0], b = y + d[1], c = z + d[2];
-                if (a < -16 || b < -16 || c < -16 || a > 47 || b > 47 || c > 47) continue;
-                int q = dev.chysalis.voxel.Brush.pack(a, b, c);
-                if (!in.contains(q) && r.nextDouble() < chance) out.add(q);
-            }
-        }
-        int[] res = new int[out.size()];
-        int k = 0;
-        for (int p : out) res[k++] = p;
-        return res;
     }
 
     private static double clamp(double v, double lo, double hi) {

@@ -86,9 +86,21 @@ public final class ToolOps {
         if (tool != null) {
             if (!Skills.allow(player, tool, mode, shape)) return;
             if (p.op() == ToolPayload.PAD_ADD && p.arg(2, 0) > 0 && !Skills.allow(player, tool, "extrude", null)) return;
-            natural = Skills.natural(player, tool);
+            natural = Natural.roll(Skills.natural(player, tool), Skills.random(player));
         }
         Natural.run(natural, Skills.random(player), () -> dispatch(player, p, stack));
+    }
+
+    /** Natural chiseling for the stamp: the whole imprint slips a voxel or so sideways (cells pushed out of the block are lost). */
+    private static int[] slipped(int[] set, Direction face, ServerPlayer player) {
+        if (!Natural.active()) return set;
+        int[] o = Natural.wobble(face, 4, Natural.intensity(), player.getRandom());
+        java.util.List<Integer> out = new java.util.ArrayList<>();
+        for (int i : set) {
+            int x = Voxels.x(i) + o[0], y = Voxels.y(i) + o[1], z = Voxels.z(i) + o[2];
+            if (Voxels.inside(x, y, z)) out.add(Voxels.index(x, y, z));
+        }
+        return out.stream().mapToInt(Integer::intValue).toArray();
     }
 
     private static void dispatch(ServerPlayer player, ToolPayload p, ItemStack stack) {
@@ -401,17 +413,7 @@ public final class ToolOps {
             }
             Map<BlockState, Integer> counts = new LinkedHashMap<>();
             BlockState first = null;
-            java.util.Set<Integer> cut = new java.util.LinkedHashSet<>();
-            for (int i : set) {
-                if (Natural.skipFlat(0.3)) continue; // unsteady: the pattern doesn't take everywhere
-                cut.add(i);
-                if (Natural.skipFlat(0.2)) { // ... and smudges next to it
-                    int[] o = Natural.wobble(p.face(), 2, 100, player.getRandom());
-                    int x = Voxels.x(i) + o[0], y = Voxels.y(i) + o[1], z = Voxels.z(i) + o[2];
-                    if (Voxels.inside(x, y, z)) cut.add(Voxels.index(x, y, z));
-                }
-            }
-            for (int i : cut) {
+            for (int i : slipped(set, p.face(), player)) {
                 BlockState m = g.material(i);
                 if (m == null) continue;
                 if (first == null) first = m;
@@ -430,8 +432,13 @@ public final class ToolOps {
                 return;
             }
             if (Natural.active()) {
+                // the stamp slipped a little: the restore lands one voxel or so beside the pattern
+                int[] o = Natural.wobble(p.face(), 4, Natural.intensity(), player.getRandom());
                 java.util.List<int[]> keep = new java.util.ArrayList<>();
-                for (int k = 0; k < plan[0].length; k++) if (!Natural.skipFlat(0.3)) keep.add(new int[]{plan[0][k], plan[1][k]});
+                for (int k = 0; k < plan[0].length; k++) {
+                    int x = Voxels.x(plan[0][k]) + o[0], y = Voxels.y(plan[0][k]) + o[1], z = Voxels.z(plan[0][k]) + o[2];
+                    if (Voxels.inside(x, y, z) && g.isEmpty(Voxels.index(x, y, z))) keep.add(new int[]{Voxels.index(x, y, z), plan[1][k]});
+                }
                 plan = new int[][]{keep.stream().mapToInt(a -> a[0]).toArray(), keep.stream().mapToInt(a -> a[1]).toArray()};
             }
             Map<BlockState, Integer> cost = new LinkedHashMap<>();

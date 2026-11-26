@@ -1,4 +1,4 @@
-# Chysalis port status (v0.6.1)
+# Chysalis port status (v0.6.2)
 
 Written 2026-11-14 against Minecraft 26.3, Fabric Loader 0.20.1, Fabric API 0.163.0+26.3, Loom 1.17, Gradle 9.6.0, Java 25.
 Spec: `FEATURE_SPEC.md` (the complete description of the Luanti mod).
@@ -20,6 +20,11 @@ Spec: `FEATURE_SPEC.md` (the complete description of the Luanti mod).
 5. `AttachmentRegistry.create(id, builder -> builder.persistent(codec).initializer(...))`, `ServerLevel#getAttached/setAttached` - `BeamRegistry`
 6. `PayloadTypeRegistry.clientboundPlay()`
 7. `BlockAndTintGetter#getBrightness(LightLayer, BlockPos)` (beam light) - `ClientBeams.light`
+
+## 0.6.2: subtler natural chiseling
+
+- Each action is imperfect only with probability intensity/100 (`Natural.roll`; at 10% nine in ten actions are exact); the rest of the behaviour scales with the intensity as before.
+- No more stray / floating bits: removed the ragged outline (`Natural.outline`) and edge drop-outs for chisel / bits / pad, and the "grow beside" step of `WandOps.roughen` (copies now only chip at corners, rarely). Chisel / bits / pad: the aim slips by 1 voxel (up to a quarter of the brush at 100%) in the face plane and the size is sometimes one step off. Stamp: the whole imprint slips sideways instead of missing / smudged cells. Wand: single layers are exact, thickened layers a little uneven. Smooth shapes: dents as before, but only on imperfect actions.
 
 ## 0.6.1: world-generation fix
 
