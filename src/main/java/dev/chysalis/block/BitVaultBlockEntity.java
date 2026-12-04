@@ -44,7 +44,7 @@ import java.util.concurrent.ConcurrentHashMap;
  * pay for and place bits from it as if it were a bag in their inventory. A Bitcrusher next to it sends
  * its bits here instead of making full blocks.
  *
- * <p>Automation: top and sides take bit items, the bottom gives bit items (stacks of 64) of the chosen
+ * <p>Automation: top and sides take bit items, the bottom gives bit items (full stacks) of the chosen
  * output material (or the most plentiful). Comparators read how full it is.
  */
 public class BitVaultBlockEntity extends BlockEntity implements WorldlyContainer {

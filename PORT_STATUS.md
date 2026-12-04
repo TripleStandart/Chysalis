@@ -1,4 +1,4 @@
-# Chysalis port status (v0.6.2)
+# Chysalis port status (v0.7.0)
 
 Written 2026-11-14 against Minecraft 26.3, Fabric Loader 0.20.1, Fabric API 0.163.0+26.3, Loom 1.17, Gradle 9.6.0, Java 25.
 Spec: `FEATURE_SPEC.md` (the complete description of the Luanti mod).
@@ -20,6 +20,16 @@ Spec: `FEATURE_SPEC.md` (the complete description of the Luanti mod).
 5. `AttachmentRegistry.create(id, builder -> builder.persistent(codec).initializer(...))`, `ServerLevel#getAttached/setAttached` - `BeamRegistry`
 6. `PayloadTypeRegistry.clientboundPlay()`
 7. `BlockAndTintGetter#getBrightness(LightLayer, BlockPos)` (beam light) - `ClientBeams.light`
+
+## 0.7.0: slabs, texture styles, grass, Bitcrusher sounds, hopper speed (NOT BUILT YET: GitHub Actions blocked by billing)
+
+- **Slabs and stairs** (`logic/Variants`): x_slab / x_stairs are paired with their full block by name (x, x_planks, xs, x_block). Chiseling one gives bits of the full block (`ChiselRules.gridOf`), old grids with slab / stair materials are mapped on the next edit (`VoxelGrid.mapMaterials` in `ChiseledBlockEntity.setGrid`), bit items of slab material count as the full block. Bits of one full block carved or built into a slab / stair shape become that slab / stair (`ChiselOps.originalBlock` -> `Variants.shaped`, masks of all non-waterlogged states, double slabs = full block).
+- **Texture styles** (user screenshot: gold steps showed the texture's border on every step side): `VoxelGrid` keeps a style byte per palette entry (`TextureStyle`: frame mode 0 default / 1 rims around the shape (connected across blocks) / 2 rims per block / 3 block grid (vanilla) / 4 no rims, bits 3-4 texture rotation); the same material may appear twice with different styles, so moves / turns / copies keep styles. Saved as optional `styles` bytes in `ChiselCodecs.GRID` (old data and add-ons unaffected). `FaceMesher.faces(vox, see, int[] modes, edge)` frames any material (not only glass). Client `render/TextureModes`: per-material default (Bit Bag screen "Texture: ..." button for the selected material, `config/chysalis-textures.properties`); glass without a choice follows the old global glass setting (now "Glass frames (default)"); everything else defaults to the block grid. Rotation turns the texture coordinates per face. Styled bits never turn back into a plain block.
+- **Texture stamp** (`logic/TextureOps`, `StampData.texture`, `ToolPayload.STAMP_KIND` 16 / `STAMP_TEXTURE` 17): stamp screen "Stamp: patterns / textures"; texture kind: Rims mode, texture turn, back to default; right-click styles all connected bits of the clicked material (6-connected, on into neighbouring chiseled blocks, up to `wand_max_bits`; plain neighbours are not converted), left-click picks a style up. Free. Skills mode `texture` for the stamp.
+- **Grass** (`logic/GrassGrowth`, random ticks on chiseled and shaped blocks): dirt bits with an open top turn green in patches (light >= 9) next to grass bits, grass blocks, add-on grass (Ripen terrain via `blockBits`) or grass in neighbouring chiseled / shaped blocks; grass bits under bits (or a solid block) turn to dirt; shaped dirt / grass switch material. Grass-like materials (`snowy` property: grass, podzol, mycelium) draw step sides with the texture's top row at the step's top edge (`BakedShape.grassLift`), so the green fringe follows the carving.
+- **Bitcrusher sounds**: button "Sounds: always / only by hand / never" (`sound_mode`); "only by hand" = only input a player put in (`handFed`, cleared by container `setItem` from automation).
+- **Hoppers** (`mixin/HopperBitsMixin`, optional injectors): bit stacks move a whole stack per transfer (rest goes back to the slot). **Bits stack to 99** (the most a Minecraft item stack can hold; 1024 is not possible without replacing item stack saving / networking).
+- Wrench: Turn and Move modes already exist (options key on the wrench, 0.3.7); the stamp is for texture rotation.
 
 ## 0.6.2: subtler natural chiseling
 

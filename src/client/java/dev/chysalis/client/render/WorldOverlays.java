@@ -271,7 +271,7 @@ public final class WorldOverlays {
     private static void stampPreview(ItemStack stack, ClientLevel level, BlockAndTintGetter tl, RenderType tr,
                                      SubmitNodeCollector collector, PoseStack ps, Vec3 cam) {
         StampData d = stack.getOrDefault(ModComponents.STAMP, StampData.EMPTY);
-        if (d.reset() || !d.hasPattern()) return;
+        if (d.textures() || d.reset() || !d.hasPattern()) return;
         BlockHitResult hit = ClientAim.blockHit();
         if (hit == null) return;
         BlockPos pos = hit.getBlockPos();

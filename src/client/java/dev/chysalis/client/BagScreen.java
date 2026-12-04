@@ -121,7 +121,21 @@ public class BagScreen extends Screen {
                 .bounds(left + 8 + bw, by, bw, 20).build());
         addRenderableWidget(Button.builder(Component.translatable("chysalis.brush.close"), b -> onClose())
                 .bounds(left + 10 + 2 * bw, by, bw, 20).build());
-        addRenderableWidget(ClientSkills.naturalButton(dev.chysalis.logic.Skills.Tool.BITS, left + 6, by + 24, w - 12, this::rebuildWidgets));
+        int half = (w - 14) / 2;
+        addRenderableWidget(ClientSkills.naturalButton(dev.chysalis.logic.Skills.Tool.BITS, left + 6, by + 24, half, this::rebuildWidgets));
+        BlockState selTex = shown.selectedState();
+        Button tex = Button.builder(Component.translatable("chysalis.bag.texture", Component.translatable("chysalis.texture.mode."
+                                + (selTex == null ? 0 : dev.chysalis.client.render.TextureModes.chosen(selTex)))),
+                        b -> {
+                            if (selTex == null) return;
+                            int next = (dev.chysalis.client.render.TextureModes.chosen(selTex) + 1) % dev.chysalis.voxel.TextureStyle.MODES;
+                            dev.chysalis.client.render.TextureModes.choose(selTex, next);
+                            rebuildWidgets();
+                        })
+                .bounds(left + 8 + half, by + 24, half, 20)
+                .tooltip(Tooltip.create(Component.translatable("chysalis.bag.texture.tip"))).build();
+        tex.active = selTex != null;
+        addRenderableWidget(tex);
     }
 
     /** Material of the block under the crosshair (a chiseled block's main material). */

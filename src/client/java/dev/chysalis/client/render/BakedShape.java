@@ -81,7 +81,7 @@ public final class BakedShape {
 
     /** Neighbour render data (VoxelGrid) or block states in FaceMesher order, or null if no glass is involved. */
     static Object[] neighbours(VoxelGrid<BlockState> grid, BlockAndTintGetter level, BlockPos pos) {
-        if (!hasSeeThrough(grid)) return null;
+        if (!hasSeeThrough(grid) && !TextureModes.outlines(grid)) return null;
         Object[] nb = new Object[6];
         for (int d = 0; d < 6; d++) {
             BlockPos np = pos.relative(DIRS[d]);
@@ -119,7 +119,7 @@ public final class BakedShape {
     @SuppressWarnings("unchecked")
     static FaceMesher.Edge edge(VoxelGrid<BlockState> grid, Object[] nb) {
         if (nb == null) return null;
-        boolean connect = dev.chysalis.client.ClientBrush.glassFrames == 0;
+        boolean connect = true; // only asked for bits whose frame mode joins across blocks (TextureModes)
         return new FaceMesher.Edge() {
             @Override
             public boolean continues(int x, int y, int z, int m, int dir) {
@@ -186,7 +186,6 @@ public final class BakedShape {
         for (int i = 0; i < n; i++) {
             app[i] = MaterialAppearance.get(palette.get(i), level, pos);
             see[i + 1] = app[i].seeThrough;
-            framed[i + 1] = see[i + 1] && MaterialAppearance.framed(palette.get(i)) && dev.chysalis.client.ClientBrush.glassFrames != 2;
             track[i] = app[i];
             if (app[i].isEmpty()) {
                 // unreadable model: plain stone texture in the block's map colour instead of an invisible block
@@ -196,10 +195,15 @@ public final class BakedShape {
                 force[i] = world == null ? 0xFFB0B0B0 : 0xFF000000 | palette.get(i).getMapColor(world, pos).col;
             }
         }
+        boolean[] grassy = new boolean[n + 1];
+        for (int i = 0; i < n; i++) {
+            grassy[i + 1] = palette.get(i).hasProperty(net.minecraft.world.level.block.state.properties.BlockStateProperties.SNOWY);
+        }
         Builder b = new Builder();
         float[][] corner = new float[4][3];
         float[][] ab = new float[4][2];
-        for (FaceMesher.Face f : FaceMesher.faces(grid.raw(), see, framed, edge(grid, nb), dev.chysalis.client.ClientBrush.glassFrames == 3)) {
+        int[] modes = TextureModes.modes(grid);
+        for (FaceMesher.Face f : FaceMesher.faces(grid.raw(), see, modes, edge(grid, nb))) {
             MaterialAppearance a = app[f.material() - 1];
             List<MaterialAppearance.Layer> layers = a.faces[f.dir()];
             if (layers.isEmpty()) continue;
@@ -211,6 +215,13 @@ public final class BakedShape {
             float[][] r = {{u0, v0}, {u1, v0}, {u1, v1}, {u0, v1}};
             float tu0 = f.tu0() / 16f, tu1 = f.tu1() / 16f, tv0 = f.tv0() / 16f, tv1 = f.tv1() / 16f;
             float[][] tex = {{tu0, tv0}, {tu1, tv0}, {tu1, tv1}, {tu0, tv1}};
+            TextureModes.rotate(tex, dev.chysalis.voxel.TextureStyle.rotation(grid.style(f.material())));
+            if (grassy[f.material()] && axis != 1) {
+                // grass sides: the texture's green fringe follows the top of the step, not the block's top
+                float lift = grassLift(grid.raw(), f, axis, nrm);
+                int yk = axis == 0 ? 0 : 1; // Y is the face's u for X faces, its v for Z faces
+                for (float[] t : tex) t[yk] += lift;
+            }
             for (int k = 0; k < 4; k++) {
                 corner[k][axis] = p;
                 corner[k][ua] = r[k][0];
@@ -230,6 +241,22 @@ public final class BakedShape {
         BakedShape shape = new BakedShape(b, palette, track);
         shape.occupancy = grid.raw().clone();
         return shape;
+    }
+
+    /**
+     * How far (in texture units) a side face of a grass-like material is moved up its texture so its top
+     * edge shows the texture's top row: when the bit above the face's top edge is empty (a step's top).
+     */
+    static float grassLift(byte[] raw, FaceMesher.Face f, int axis, int[] nrm) {
+        int top = axis == 0 ? Math.max(f.u0(), f.u1()) : Math.max(f.v0(), f.v1());
+        if (top >= 16) return 0;
+        int inside = (nrm[axis] > 0) ? f.plane() - 1 : f.plane();
+        if (inside < 0 || inside > 15) return 0;
+        int other = axis == 0 ? (f.v0() + f.v1()) / 2 : (f.u0() + f.u1()) / 2; // Z for X faces, X for Z faces
+        other = Math.max(0, Math.min(15, other));
+        int x = axis == 0 ? inside : other, z = axis == 0 ? other : inside;
+        if (raw[dev.chysalis.voxel.Voxels.index(x, top, z)] != 0) return 0;
+        return (16 - top) / 16f;
     }
 
     private static BakedShape buildShaped(ShapedBlockEntity.Data d, BlockAndTintGetter level, BlockPos pos) {

@@ -62,10 +62,14 @@ public final class ToolOps {
                 int idx = p.arg(0, 0);
                 if (idx >= 0 && idx < ShapeExpr.STEPPED_PAGE.size()) shape = ShapeExpr.STEPPED_PAGE.get(idx);
             }
-            case ToolPayload.STAMP_COPY -> { tool = Skills.Tool.STAMP; mode = "copy"; }
+            case ToolPayload.STAMP_COPY -> {
+                tool = Skills.Tool.STAMP;
+                mode = stack.getOrDefault(ModComponents.STAMP, StampData.EMPTY).textures() ? "texture" : "copy";
+            }
             case ToolPayload.STAMP_APPLY -> {
                 tool = Skills.Tool.STAMP;
-                mode = stack.getOrDefault(ModComponents.STAMP, StampData.EMPTY).reset() ? "reset" : "carve";
+                StampData sd = stack.getOrDefault(ModComponents.STAMP, StampData.EMPTY);
+                mode = sd.textures() ? "texture" : sd.reset() ? "reset" : "carve";
             }
             case ToolPayload.BP_COPY -> { tool = Skills.Tool.BLUEPRINT; mode = "copy"; }
             case ToolPayload.BP_PLACE -> { tool = Skills.Tool.BLUEPRINT; mode = "place"; }
@@ -169,10 +173,26 @@ public final class ToolOps {
                 if (stack.getItem() instanceof BlockShaperItem && aimed(player, level, p)) shape(player, level, p, stack);
             }
             case ToolPayload.STAMP_COPY -> {
-                if (stack.getItem() instanceof StampItem && aimed(player, level, p)) stampCopy(player, level, p, stack);
+                if (stack.getItem() instanceof StampItem && aimed(player, level, p)) {
+                    if (stack.getOrDefault(ModComponents.STAMP, StampData.EMPTY).textures()) TextureOps.pick(player, level, p, stack);
+                    else stampCopy(player, level, p, stack);
+                }
             }
             case ToolPayload.STAMP_APPLY -> {
-                if (stack.getItem() instanceof StampItem && aimed(player, level, p)) stampApply(player, level, p, stack);
+                if (stack.getItem() instanceof StampItem && aimed(player, level, p)) {
+                    StampData sd = stack.getOrDefault(ModComponents.STAMP, StampData.EMPTY);
+                    if (sd.textures()) TextureOps.apply(player, level, p, sd.texture());
+                    else stampApply(player, level, p, stack);
+                }
+            }
+            case ToolPayload.STAMP_KIND, ToolPayload.STAMP_TEXTURE -> {
+                if (stack.getItem() instanceof StampItem) {
+                    StampData sd = stack.getOrDefault(ModComponents.STAMP, StampData.EMPTY);
+                    int t = p.op() == ToolPayload.STAMP_KIND ? (sd.textures() ? -1 : 0)
+                            : dev.chysalis.voxel.TextureStyle.of(dev.chysalis.voxel.TextureStyle.mode(p.arg(0, 0)),
+                                    dev.chysalis.voxel.TextureStyle.rotation(p.arg(0, 0)));
+                    stack.set(ModComponents.STAMP, sd.withTexture(t));
+                }
             }
             case ToolPayload.STAMP_TURN, ToolPayload.STAMP_MIRROR, ToolPayload.STAMP_MODE, ToolPayload.STAMP_CLEAR -> {
                 if (stack.getItem() instanceof StampItem) stampEdit(player, p.op(), stack);

@@ -14,6 +14,13 @@ any release. `ChysalisApi.VERSION` is the API level: methods keep their names an
 new methods arrive with minor Chysalis versions; a breaking change raises the level. Declare
 `"chysalis": ">=0.3.0"` in `depends`.
 
+## Texture styles (since 0.7.0)
+
+`VoxelGrid` may hold the same material twice with different texture styles (`grid.style(index)`, `materialIndex(material, style)`,
+`withVoxels(raw)` keeps palette and styles, `dev.chysalis.voxel.TextureStyle`). `materialIndex(material)` means style 0.
+`GRID_CODEC` writes styles as an optional field. Add-ons that rebuild grids from `palette()` + `raw()` lose styles; use
+`copy()` / `withVoxels`.
+
 ## Common
 
 ```java

@@ -72,7 +72,7 @@ public class BitcrusherBlock extends HorizontalDirectionalBlock implements Entit
         if (!level.isClientSide()) {
             int n = be.insertFrom(player.getAbilities().instabuild ? stack.copy() : stack, player.isShiftKeyDown());
             if (n > 0) {
-                level.playSound(null, pos, SoundEvents.ITEM_FRAME_ADD_ITEM, SoundSource.BLOCKS, 0.6f, 0.7f);
+                if (be.interactionSounds()) level.playSound(null, pos, SoundEvents.ITEM_FRAME_ADD_ITEM, SoundSource.BLOCKS, 0.6f, 0.7f);
             } else if (player instanceof ServerPlayer sp) {
                 sp.connection.send(new net.minecraft.network.protocol.game.ClientboundSetActionBarTextPacket(
                         Component.translatable("chysalis.crusher.busy")));

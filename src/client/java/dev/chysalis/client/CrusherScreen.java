@@ -47,6 +47,7 @@ public class CrusherScreen extends Screen {
         for (BagContents.Entry e : b.stored()) k.add(e.state());
         k.add(b.makesBlocks());
         k.add(b.bitsOut());
+        k.add(b.soundMode());
         k.add(b.outputCount() > 0);
         k.add(b.input().isEmpty());
         return k;
@@ -61,7 +62,7 @@ public class CrusherScreen extends Screen {
         }
         shownKey = key(b);
         w = Math.min(width - 10, 300);
-        h = Math.min(height - 10, 70 + ROWS * ROW_H + 60);
+        h = Math.min(height - 10, 70 + ROWS * ROW_H + 84);
         left = (width - w) / 2;
         top = (height - h) / 2;
         List<BagContents.Entry> rows = b.stored();
@@ -102,6 +103,11 @@ public class CrusherScreen extends Screen {
                         x -> send(ToolPayload.CRUSHER_TOGGLE, 1))
                 .bounds(left + 8 + hw, by, hw, 20)
                 .tooltip(Tooltip.create(Component.translatable("chysalis.crusher.out.tip"))).build());
+        by += 24;
+        addRenderableWidget(Button.builder(Component.translatable("chysalis.crusher.sound_" + b.soundMode()),
+                        x -> send(ToolPayload.CRUSHER_TOGGLE, 2))
+                .bounds(left + 6, by, w - 12, 20)
+                .tooltip(Tooltip.create(Component.translatable("chysalis.crusher.sound.tip"))).build());
     }
 
     private void send(int op, int... args) {
