@@ -33,7 +33,7 @@ public final class ModItems {
     public static final dev.chysalis.item.WandItem WAND = register("wand", dev.chysalis.item.WandItem::new,
             new Item.Properties().stacksTo(1));
     /** 64 per stack (vanilla limit); bulk storage is the Bit Bag (decision: C&B-style bag-first design). */
-    public static final BitItem BIT = register("bit", BitItem::new, new Item.Properties().stacksTo(64));
+    public static final BitItem BIT = register("bit", BitItem::new, new Item.Properties().stacksTo(99)); // 99 is the most an item stack can hold
     public static final BitBagItem BIT_BAG = register("bit_bag", BitBagItem::new,
             new Item.Properties().stacksTo(1).component(ModComponents.BAG, BagContents.EMPTY));
     public static final ChiseledBlockItem CHISELED_BLOCK = register("chiseled",

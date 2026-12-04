@@ -275,9 +275,11 @@ public final class ChiselRules {
             for (int i = 0; i < Voxels.SIZE; i++) if (mask[i] != 0) g.set(i, mi);
             return g;
         }
-        if (isFull(level, pos, state)) return VoxelGrid.filled(state);
+        // slabs and stairs are made of their full block (bits of stone, not of stone slab)
+        BlockState material = Variants.material(state);
+        if (isFull(level, pos, state)) return VoxelGrid.filled(material);
         VoxelGrid<BlockState> g = VoxelGrid.empty();
-        int mi = g.materialIndex(state);
+        int mi = g.materialIndex(material);
         byte[] mask = shapeMask(level, pos, state);
         for (int i = 0; i < Voxels.SIZE; i++) if (mask[i] != 0) g.set(i, mi);
         return g;

@@ -49,15 +49,33 @@ public class StampScreen extends Screen {
         py = top + 22;
         int bx = px + 16 * pix + 10, bw = w - (bx - left) - 8;
         int y = py;
-        addRenderableWidget(Button.builder(Component.translatable(shown.reset() ? "chysalis.stamp.mode_reset" : "chysalis.stamp.mode_carve"),
-                        b -> send(ToolPayload.STAMP_MODE))
-                .bounds(bx, y, bw, 20).tooltip(Tooltip.create(Component.translatable("chysalis.stamp.mode.tip"))).build());
-        addRenderableWidget(Button.builder(Component.translatable("chysalis.stamp.turn"), b -> send(ToolPayload.STAMP_TURN))
-                .bounds(bx, y + 24, bw, 20).build());
-        addRenderableWidget(Button.builder(Component.translatable("chysalis.stamp.mirror"), b -> send(ToolPayload.STAMP_MIRROR))
-                .bounds(bx, y + 48, bw, 20).build());
-        addRenderableWidget(Button.builder(Component.translatable("chysalis.stamp.clear"), b -> send(ToolPayload.STAMP_CLEAR))
-                .bounds(bx, y + 72, bw, 20).build());
+        addRenderableWidget(Button.builder(Component.translatable(shown.textures() ? "chysalis.stamp.kind_texture" : "chysalis.stamp.kind_pattern"),
+                        b -> send(ToolPayload.STAMP_KIND))
+                .bounds(bx, y - 20, bw, 18).tooltip(Tooltip.create(Component.translatable("chysalis.stamp.kind.tip"))).build());
+        if (shown.textures()) {
+            int st = shown.texture();
+            int mode = dev.chysalis.voxel.TextureStyle.mode(st), rot = dev.chysalis.voxel.TextureStyle.rotation(st);
+            addRenderableWidget(Button.builder(Component.translatable("chysalis.stamp.rims",
+                                    Component.translatable("chysalis.texture.mode." + mode)),
+                            b -> sendStyle(dev.chysalis.voxel.TextureStyle.of(mode + 1, rot)))
+                    .bounds(bx, y, bw, 20).tooltip(Tooltip.create(Component.translatable("chysalis.stamp.rims.tip"))).build());
+            addRenderableWidget(Button.builder(Component.translatable("chysalis.stamp.texture_turn", rot * 90),
+                            b -> sendStyle(dev.chysalis.voxel.TextureStyle.of(mode, rot + 1)))
+                    .bounds(bx, y + 24, bw, 20).tooltip(Tooltip.create(Component.translatable("chysalis.stamp.texture_turn.tip"))).build());
+            addRenderableWidget(Button.builder(Component.translatable("chysalis.stamp.texture_reset"),
+                            b -> sendStyle(0))
+                    .bounds(bx, y + 48, bw, 20).build());
+        } else {
+            addRenderableWidget(Button.builder(Component.translatable(shown.reset() ? "chysalis.stamp.mode_reset" : "chysalis.stamp.mode_carve"),
+                            b -> send(ToolPayload.STAMP_MODE))
+                    .bounds(bx, y, bw, 20).tooltip(Tooltip.create(Component.translatable("chysalis.stamp.mode.tip"))).build());
+            addRenderableWidget(Button.builder(Component.translatable("chysalis.stamp.turn"), b -> send(ToolPayload.STAMP_TURN))
+                    .bounds(bx, y + 24, bw, 20).build());
+            addRenderableWidget(Button.builder(Component.translatable("chysalis.stamp.mirror"), b -> send(ToolPayload.STAMP_MIRROR))
+                    .bounds(bx, y + 48, bw, 20).build());
+            addRenderableWidget(Button.builder(Component.translatable("chysalis.stamp.clear"), b -> send(ToolPayload.STAMP_CLEAR))
+                    .bounds(bx, y + 72, bw, 20).build());
+        }
         addRenderableWidget(ClientSkills.naturalButton(dev.chysalis.logic.Skills.Tool.STAMP, bx, y + 96, bw, this::rebuildWidgets));
         addRenderableWidget(Button.builder(Component.translatable("chysalis.brush.close"), b -> onClose())
                 .bounds(bx, y + 16 * pix - 20, bw, 20).build());
@@ -65,6 +83,10 @@ public class StampScreen extends Screen {
 
     private void send(int op) {
         ClientPlayNetworking.send(ToolPayload.simple(op, hand));
+    }
+
+    private void sendStyle(int style) {
+        ClientPlayNetworking.send(ToolPayload.simple(ToolPayload.STAMP_TEXTURE, hand, style));
     }
 
     @Override

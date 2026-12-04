@@ -79,13 +79,12 @@ public final class ChiselMesh {
         for (int i = 1; i <= n; i++) {
             app[i] = MaterialAppearance.get(palette.get(i - 1), level, pos);
             see[i] = app[i].seeThrough;
-            framed[i] = see[i] && MaterialAppearance.framed(palette.get(i - 1)) && dev.chysalis.client.ClientBrush.glassFrames != 2;
         }
 
         Map<RenderType, Builder> builders = new LinkedHashMap<>();
         float[][] corner = new float[4][3];
         float[][] ab = new float[4][2];
-        for (FaceMesher.Face f : FaceMesher.faces(grid.raw(), see, framed, BakedShape.edge(grid, nb), dev.chysalis.client.ClientBrush.glassFrames == 3)) {
+        for (FaceMesher.Face f : FaceMesher.faces(grid.raw(), see, TextureModes.modes(grid), BakedShape.edge(grid, nb))) {
             MaterialAppearance a = app[f.material()];
             List<MaterialAppearance.Layer> layers = a.faces[f.dir()];
             if (layers.isEmpty()) continue;
@@ -97,6 +96,7 @@ public final class ChiselMesh {
             float[][] uv = {{u0, v0}, {u1, v0}, {u1, v1}, {u0, v1}};
             float tu0 = f.tu0() / 16f, tu1 = f.tu1() / 16f, tv0 = f.tv0() / 16f, tv1 = f.tv1() / 16f;
             float[][] tex = {{tu0, tv0}, {tu1, tv0}, {tu1, tv1}, {tu0, tv1}};
+            TextureModes.rotate(tex, dev.chysalis.voxel.TextureStyle.rotation(grid.style(f.material())));
             for (int k = 0; k < 4; k++) {
                 corner[k][axis] = p;
                 corner[k][ua] = uv[k][0];

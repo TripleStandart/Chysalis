@@ -39,6 +39,18 @@ public class ChiseledBlock extends Block implements EntityBlock {
         return new ChiseledBlockEntity(pos, state);
     }
 
+    /** Grass spreads over / dies on dirt and grass bits (cheap check when there is none). */
+    @Override
+    protected boolean isRandomlyTicking(BlockState state) {
+        return true;
+    }
+
+    @Override
+    protected void randomTick(BlockState state, net.minecraft.server.level.ServerLevel level, BlockPos pos,
+                              net.minecraft.util.RandomSource random) {
+        dev.chysalis.logic.GrassGrowth.tickChiseled(level, pos, random);
+    }
+
     @Override
     protected VoxelShape getShape(BlockState state, BlockGetter level, BlockPos pos, CollisionContext context) {
         // world generation (mob spawning, features) asks across chunk borders, where block entities can't be read

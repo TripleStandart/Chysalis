@@ -134,7 +134,7 @@ public class ChiseledBlockEntity extends BlockEntity {
     /** Replaces the data (server side), recomputes the shape and syncs to clients. An edit drops the recipe. */
     public void setGrid(VoxelGrid<BlockState> newGrid) {
         this.recipe = null;
-        applyGrid(newGrid.copy());
+        applyGrid(newGrid.mapMaterials(dev.chysalis.logic.Variants::material).copy());
         setChanged();
         syncLight();
         if (level != null && !level.isClientSide()) {

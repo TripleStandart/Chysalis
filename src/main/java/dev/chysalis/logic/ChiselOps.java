@@ -162,9 +162,13 @@ public final class ChiselOps {
 
     /** The plain block this (normalized) grid is identical to, or null if it must stay chiseled. */
     static BlockState originalBlock(Level level, BlockPos pos, VoxelGrid<BlockState> grid, int filled) {
-        if (grid.palette().size() != 1) return null;
+        if (grid.palette().size() != 1 || grid.hasStyles()) return null; // styled bits stay chiseled
         BlockState only = grid.palette().get(0);
-        if (ChiselRules.isFull(level, pos, only)) return filled == Voxels.SIZE ? only : null;
+        if (ChiselRules.isFull(level, pos, only)) {
+            if (filled == Voxels.SIZE) return only;
+            // bits of a full block in a slab / stair shape become that slab / stair
+            return Variants.shaped(only, grid.raw());
+        }
         byte[] mask = ChiselRules.shapeMask(level, pos, only);
         byte[] raw = grid.raw();
         for (int i = 0; i < Voxels.SIZE; i++) {

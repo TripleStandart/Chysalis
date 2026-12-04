@@ -45,7 +45,7 @@ public final class Skills {
         CHISEL(List.of("carve", "add", "extrude", "pad")),
         BITS(List.of("place", "extrude")),
         SHAPER(List.of("smooth", "stepped")),
-        STAMP(List.of("copy", "carve", "reset")),
+        STAMP(List.of("copy", "carve", "reset", "texture")),
         WAND(List.of("blocks", "mirror", "surface", "thicken")),
         WRENCH(List.of("turn", "mirror", "move", "box")),
         BEAM(List.of("place")),

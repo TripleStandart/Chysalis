@@ -29,10 +29,20 @@ public final class ChiselCodecs {
             },
             vox -> ByteBuffer.wrap(VoxelRle.encode(vox)));
 
+    /** Texture styles per palette entry (since 0.7.0; absent = all default). */
+    private static final Codec<byte[]> STYLE_BYTES = Codec.BYTE_BUFFER.xmap(
+            buf -> {
+                byte[] b = new byte[buf.remaining()];
+                buf.duplicate().get(b);
+                return b;
+            },
+            ByteBuffer::wrap);
+
     public static final Codec<VoxelGrid<BlockState>> GRID = RecordCodecBuilder.create(i -> i.group(
             BlockState.CODEC.listOf().fieldOf("palette").forGetter(ChiselCodecs::paletteOf),
-            VOXEL_BYTES.fieldOf("voxels").forGetter(g -> g.raw())
-    ).apply(i, VoxelGrid::of));
+            VOXEL_BYTES.fieldOf("voxels").forGetter(g -> g.raw()),
+            STYLE_BYTES.optionalFieldOf("styles").forGetter(g -> g.hasStyles() ? java.util.Optional.of(g.styles()) : java.util.Optional.empty())
+    ).apply(i, (pal, vox, st) -> VoxelGrid.of(pal, st.orElse(null), vox)));
 
     public static final StreamCodec<ByteBuf, VoxelGrid<BlockState>> GRID_STREAM = ByteBufCodecs.fromCodec(GRID);
 

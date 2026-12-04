@@ -47,7 +47,7 @@ import java.util.Map;
  * block in the output slots.
  *
  * <p>Automation: top and sides insert into the input slot (only things with bits), the bottom takes full
- * blocks out of the output slots, or bit items (stacks of 64) in "bits out" mode. A redstone signal
+ * blocks out of the output slots, or bit items (full stacks) in "bits out" mode. A redstone signal
  * pauses it; comparators read the output.
  */
 public class BitcrusherBlockEntity extends BlockEntity implements WorldlyContainer {
@@ -62,6 +62,10 @@ public class BitcrusherBlockEntity extends BlockEntity implements WorldlyContain
     private final Map<BlockState, Integer> store = new LinkedHashMap<>();
     private int progress, duration;
     private boolean makeBlocks = ChysalisConfig.crusherMakeBlocks, bitsOut = ChysalisConfig.crusherBitsOut;
+    /** When the grinding sound plays: 0 always, 1 only for things a player put in (not hoppers), 2 never. */
+    private int soundMode = 0;
+    /** The current input was put in by a player (right-click), not by automation. */
+    private boolean handFed;
     private boolean dirty;
 
     public BitcrusherBlockEntity(BlockPos pos, BlockState state) {
@@ -155,7 +159,7 @@ public class BitcrusherBlockEntity extends BlockEntity implements WorldlyContain
             int total = 0;
             for (int n : bits.values()) total += n;
             duration = 8 + Math.min(total, 4096 * 4) / 256;
-            if (progress == 0) level.playSound(null, pos, SoundEvents.GRINDSTONE_USE, SoundSource.BLOCKS, 0.5f, 0.8f + level.getRandom().nextFloat() * 0.3f);
+            if (progress == 0 && (soundMode == 0 || soundMode == 1 && handFed)) level.playSound(null, pos, SoundEvents.GRINDSTONE_USE, SoundSource.BLOCKS, 0.5f, 0.8f + level.getRandom().nextFloat() * 0.3f);
             if (++progress >= duration) {
                 progress = 0;
                 bits.forEach((m, n) -> store.merge(m, n, Integer::sum));
@@ -251,6 +255,7 @@ public class BitcrusherBlockEntity extends BlockEntity implements WorldlyContain
         int room = in.isEmpty() ? hand.getMaxStackSize() : in.getMaxStackSize() - in.getCount();
         int n = Math.min(one ? 1 : hand.getCount(), room);
         if (n <= 0) return 0;
+        handFed = true;
         if (in.isEmpty()) items.set(INPUT, hand.copyWithCount(n));
         else in.grow(n);
         hand.shrink(n);
@@ -291,8 +296,10 @@ public class BitcrusherBlockEntity extends BlockEntity implements WorldlyContain
         if (which == 0) {
             makeBlocks = !makeBlocks;
             makeBlocks();
-        } else {
+        } else if (which == 1) {
             bitsOut = !bitsOut;
+        } else {
+            soundMode = (soundMode + 1) % 3;
         }
         changed();
     }
@@ -335,6 +342,9 @@ public class BitcrusherBlockEntity extends BlockEntity implements WorldlyContain
 
     public boolean makesBlocks() { return makeBlocks; }
     public boolean bitsOut() { return bitsOut; }
+    public int soundMode() { return soundMode; }
+    /** Sounds for player interaction (inserting by hand): all modes but "never". */
+    public boolean interactionSounds() { return soundMode != 2; }
     public float progress() { return duration <= 0 ? 0 : progress / (float) duration; }
     public ItemStack input() { return items.get(INPUT); }
 
@@ -394,6 +404,7 @@ public class BitcrusherBlockEntity extends BlockEntity implements WorldlyContain
 
     @Override
     public void setItem(int slot, ItemStack stack) {
+        if (slot == INPUT) handFed = false; // hoppers and other automation
         items.set(slot, stack);
         dirty = true;
         setChanged();
@@ -443,6 +454,8 @@ public class BitcrusherBlockEntity extends BlockEntity implements WorldlyContain
         output.putInt("duration", duration);
         output.putBoolean("make_blocks", makeBlocks);
         output.putBoolean("bits_out", bitsOut);
+        output.putInt("sound_mode", soundMode);
+        output.putBoolean("hand_fed", handFed);
     }
 
     @Override
@@ -456,6 +469,8 @@ public class BitcrusherBlockEntity extends BlockEntity implements WorldlyContain
         duration = input.getIntOr("duration", 0);
         makeBlocks = input.getBooleanOr("make_blocks", ChysalisConfig.crusherMakeBlocks);
         bitsOut = input.getBooleanOr("bits_out", ChysalisConfig.crusherBitsOut);
+        soundMode = Math.floorMod(input.getIntOr("sound_mode", 0), 3);
+        handFed = input.getBooleanOr("hand_fed", false);
     }
 
     @Override

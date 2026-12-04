@@ -74,6 +74,23 @@ public final class FaceMesher {
      * @param frameless true: framed materials get no frame at all (every cell uses an inner texel)
      */
     public static List<Face> faces(byte[] vox, boolean[] seeThrough, boolean[] framed, Edge edge, boolean frameless) {
+        int[] modes = null;
+        if (framed != null) {
+            modes = new int[framed.length];
+            for (int m = 0; m < framed.length; m++) {
+                modes[m] = !framed[m] ? TextureStyle.GRID : frameless ? TextureStyle.NONE
+                        : edge != null ? TextureStyle.OUTLINE : TextureStyle.PER_BLOCK;
+            }
+        }
+        return faces(vox, seeThrough, modes, edge);
+    }
+
+    /**
+     * @param modes frame mode per (1-based) material index ({@link TextureStyle}: OUTLINE, PER_BLOCK, NONE
+     *              re-map texture coordinates; GRID / DEFAULT keep the block grid); null = all GRID
+     * @param edge  neighbours: glass seams and OUTLINE frames continuing into the next block
+     */
+    public static List<Face> faces(byte[] vox, boolean[] seeThrough, int[] modes, Edge edge) {
         final int n = Voxels.N;
         List<Face> out = new ArrayList<>();
         int[] mask = new int[n * n];
@@ -110,7 +127,7 @@ public final class FaceMesher {
                 int plane = positive ? s + 1 : s;
                 boolean interior = plane != 0 && plane != n;
                 final int d = dir;
-                if (framed != null) frame(mask, n, framed, d, s, plane, interior, out, edge, frameless);
+                if (modes != null) frame(mask, n, modes, d, s, plane, interior, out, edge);
                 greedy(mask, n, (u0, v0, u1, v1, m) -> out.add(new Face(d, plane, u0, v0, u1, v1, m, interior)));
             }
         }
@@ -122,15 +139,19 @@ public final class FaceMesher {
      * (column 0 / 15, row 0 / 15) and removed from the mask. Inner cells keep their position as texture
      * coordinate (always 1..14, i.e. inside the frame), so they still merge greedily.
      */
-    static void frame(int[] mask, int n, boolean[] framed, int dir, int slice, int plane, boolean interior, List<Face> out,
-                      Edge edgeTest, boolean frameless) {
+    static void frame(int[] mask, int n, int[] modes, int dir, int slice, int plane, boolean interior, List<Face> out,
+                      Edge edgeTest0) {
         int axis = AXIS[dir], ua = PLANE[axis][0], va = PLANE[axis][1];
         int[] c = new int[3];
         int[] edge = new int[n * n];
         for (int v = 0; v < n; v++)
             for (int u = 0; u < n; u++) {
                 int m = mask[u + n * v];
-                if (m == 0 || m >= framed.length || !framed[m]) continue;
+                if (m == 0 || m >= modes.length) continue;
+                int mode = modes[m];
+                if (mode != TextureStyle.OUTLINE && mode != TextureStyle.PER_BLOCK && mode != TextureStyle.NONE) continue;
+                boolean frameless = mode == TextureStyle.NONE;
+                Edge edgeTest = mode == TextureStyle.OUTLINE ? edgeTest0 : null;
                 boolean l, r, dn, up;
                 if (frameless) {
                     l = r = dn = up = false;

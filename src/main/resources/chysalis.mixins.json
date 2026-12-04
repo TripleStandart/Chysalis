@@ -4,6 +4,7 @@
   "package": "dev.chysalis.mixin",
   "compatibilityLevel": "JAVA_25",
   "mixins": [
+    "HopperBitsMixin",
     "ItemEntityMixin",
     "PlayerPoseMixin"
   ],

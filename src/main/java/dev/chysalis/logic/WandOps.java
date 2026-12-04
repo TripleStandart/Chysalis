@@ -126,7 +126,7 @@ public final class WandOps {
             VoxelGrid<BlockState> target = area.grid(dst);
             if (target == null || target.filledCount() > 0) continue; // only into open space
             byte[] raw = mirror ? VoxelTransforms.mirror(src.raw(), ChiselOps.axisOf(face)) : src.raw();
-            VoxelGrid<BlockState> copy = VoxelGrid.of(src.palette(), raw.clone());
+            VoxelGrid<BlockState> copy = src.withVoxels(raw.clone());
             if (Natural.active()) roughen(copy);
             int[] counts = copy.counts();
             for (int m = 1; m < counts.length; m++) {

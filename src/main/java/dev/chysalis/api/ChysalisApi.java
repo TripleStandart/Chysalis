@@ -270,7 +270,7 @@ public final class ChysalisApi {
             return m == null || m.isEmpty() ? null : sorted(m);
         }
         BlockState bit = stack.get(dev.chysalis.registry.ModComponents.BIT_MATERIAL);
-        if (bit != null) return Map.of(bit, 1);
+        if (bit != null) return Map.of(dev.chysalis.logic.Variants.material(bit), 1);
         VoxelGrid<BlockState> g = stack.get(dev.chysalis.registry.ModComponents.VOXELS);
         if (g != null) {
             int[] counts = g.counts();

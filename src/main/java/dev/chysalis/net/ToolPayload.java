@@ -22,6 +22,8 @@ public record ToolPayload(int op, BlockPos pos, Vec3 hit, Direction face, Intera
     // Stamp
     public static final int STAMP_COPY = 10, STAMP_APPLY = 11, STAMP_TURN = 12, STAMP_MIRROR = 13,
             STAMP_MODE = 14, STAMP_CLEAR = 15;
+    /** Texture stamp: switch pattern / texture kind; arg0 = new texture style (with STAMP_TEXTURE). */
+    public static final int STAMP_KIND = 16, STAMP_TEXTURE = 17;
     // Blueprint
     public static final int BP_COPY = 20, BP_PLACE = 21, BP_ROTATE = 22, BP_MIRROR = 23, BP_CLEAR = 24;
     // Bag / bits

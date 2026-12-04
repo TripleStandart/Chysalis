@@ -16,6 +16,11 @@ import java.util.Objects;
 public final class VoxelGrid<T> {
     private final List<T> palette;
     private final byte[] vox;
+    /**
+     * Texture style per palette entry (same order as the palette; missing = 0): bits 0-2 frame mode, bits 3-4
+     * texture rotation (see {@link TextureStyle}). The same material may appear twice with different styles.
+     */
+    private byte[] styles = new byte[0];
 
     private VoxelGrid(List<T> palette, byte[] vox) {
         this.palette = palette;
@@ -44,8 +49,52 @@ public final class VoxelGrid<T> {
         return new VoxelGrid<>(pal, v);
     }
 
+    /** Texture style of a 1-based palette index (0 = default). */
+    public int style(int paletteIndex) {
+        int i = paletteIndex - 1;
+        return i >= 0 && i < styles.length ? styles[i] & 0xFF : 0;
+    }
+
+    public boolean hasStyles() {
+        for (byte b : styles) if (b != 0) return true;
+        return false;
+    }
+
+    /** Styles of all palette entries, one byte each. */
+    public byte[] styles() {
+        byte[] out = new byte[palette.size()];
+        for (int i = 0; i < out.length; i++) out[i] = (byte) style(i + 1);
+        return out;
+    }
+
+    /** As {@link #of}, with a style per palette entry (null / short = default). */
+    public static <T> VoxelGrid<T> of(List<T> palette, byte[] styles, byte[] vox) {
+        VoxelGrid<T> g = of(palette, vox);
+        if (styles != null) g.styles = Arrays.copyOf(styles, g.palette.size());
+        return g;
+    }
+
+    /** Same palette and styles, other voxels. */
+    public VoxelGrid<T> withVoxels(byte[] newVox) {
+        return of(palette, styles(), newVox);
+    }
+
+    /** 1-based palette index of (material, style), adding it if needed; -1 if the palette is full. */
+    public int materialIndex(T material, int style) {
+        for (int i = 0; i < palette.size(); i++) {
+            if (palette.get(i).equals(material) && style(i + 1) == style) return i + 1;
+        }
+        if (palette.size() >= Voxels.MAX_PALETTE) return -1;
+        palette.add(material);
+        styles = Arrays.copyOf(styles, palette.size());
+        styles[palette.size() - 1] = (byte) style;
+        return palette.size();
+    }
+
     public VoxelGrid<T> copy() {
-        return new VoxelGrid<>(new ArrayList<>(palette), vox.clone());
+        VoxelGrid<T> g = new VoxelGrid<>(new ArrayList<>(palette), vox.clone());
+        g.styles = styles.clone();
+        return g;
     }
 
     public List<T> palette() { return Collections.unmodifiableList(palette); }
@@ -69,11 +118,7 @@ public final class VoxelGrid<T> {
 
     /** 1-based palette index of {@code material}, adding it if needed; -1 if the palette is full. */
     public int materialIndex(T material) {
-        int i = palette.indexOf(material);
-        if (i >= 0) return i + 1;
-        if (palette.size() >= Voxels.MAX_PALETTE) return -1;
-        palette.add(material);
-        return palette.size();
+        return materialIndex(material, 0);
     }
 
     public void replaceVoxels(byte[] newVox) {
@@ -100,12 +145,15 @@ public final class VoxelGrid<T> {
         }
         int[] remap = new int[palette.size() + 1];
         List<T> newPal = new ArrayList<>();
+        byte[] newStyles = new byte[palette.size()];
         for (int i = 1; i <= palette.size(); i++) {
             if (counts[i] > 0) {
+                newStyles[newPal.size()] = (byte) style(i);
                 newPal.add(palette.get(i - 1));
                 remap[i] = newPal.size();
             }
         }
+        styles = Arrays.copyOf(newStyles, newPal.size());
         for (int i = 0; i < vox.length; i++) {
             int m = vox[i] & 0xFF;
             if (m != 0) vox[i] = (byte) remap[m];
@@ -113,6 +161,44 @@ public final class VoxelGrid<T> {
         palette.clear();
         palette.addAll(newPal);
         return filled;
+    }
+
+    /**
+     * A copy with every material passed through f (equal results are merged into one palette entry).
+     * Returns this grid itself when f changes nothing.
+     */
+    public VoxelGrid<T> mapMaterials(java.util.function.UnaryOperator<T> f) {
+        boolean changed = false;
+        List<T> mapped = new ArrayList<>(palette.size());
+        for (T t : palette) {
+            T m = f.apply(t);
+            changed |= m != t;
+            mapped.add(m);
+        }
+        if (!changed) return this;
+        List<T> pal = new ArrayList<>();
+        List<Integer> st = new ArrayList<>();
+        int[] remap = new int[palette.size() + 1];
+        for (int i = 0; i < mapped.size(); i++) {
+            int at = -1;
+            for (int k = 0; k < pal.size(); k++) {
+                if (pal.get(k).equals(mapped.get(i)) && st.get(k) == style(i + 1)) { at = k; break; }
+            }
+            if (at < 0) {
+                pal.add(mapped.get(i));
+                st.add(style(i + 1));
+                at = pal.size() - 1;
+            }
+            remap[i + 1] = at + 1;
+        }
+        byte[] v = vox.clone();
+        for (int i = 0; i < v.length; i++) {
+            int m = v[i] & 0xFF;
+            if (m != 0) v[i] = (byte) remap[m];
+        }
+        byte[] sb = new byte[st.size()];
+        for (int i = 0; i < sb.length; i++) sb[i] = (byte) (int) st.get(i);
+        return of(pal, sb, v);
     }
 
     /** If every voxel is filled with one material, that material; else null. Call after {@link #normalize()}. */
@@ -142,11 +228,12 @@ public final class VoxelGrid<T> {
 
     @Override
     public boolean equals(Object o) {
-        return o instanceof VoxelGrid<?> g && palette.equals(g.palette) && Arrays.equals(vox, g.vox);
+        return o instanceof VoxelGrid<?> g && palette.equals(g.palette) && Arrays.equals(vox, g.vox)
+                && Arrays.equals(styles(), g.styles());
     }
 
     @Override
     public int hashCode() {
-        return 31 * palette.hashCode() + Arrays.hashCode(vox);
+        return 31 * (31 * palette.hashCode() + Arrays.hashCode(vox)) + (hasStyles() ? Arrays.hashCode(styles()) : 0);
     }
 }
