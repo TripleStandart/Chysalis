@@ -149,9 +149,13 @@ public final class FaceMesher {
                 int m = mask[u + n * v];
                 if (m == 0 || m >= modes.length) continue;
                 int mode = modes[m];
-                if (mode != TextureStyle.OUTLINE && mode != TextureStyle.PER_BLOCK && mode != TextureStyle.NONE) continue;
+                if (mode != TextureStyle.OUTLINE && mode != TextureStyle.PER_BLOCK && mode != TextureStyle.NONE
+                        && mode != TextureStyle.BANDS) continue;
                 boolean frameless = mode == TextureStyle.NONE;
-                Edge edgeTest = mode == TextureStyle.OUTLINE ? edgeTest0 : null;
+                Edge edgeTest = mode == TextureStyle.OUTLINE || mode == TextureStyle.BANDS ? edgeTest0 : null;
+                // bands: on side faces the in-plane axis that is not Y never gets a border
+                boolean bandU = mode == TextureStyle.BANDS && axis != 1 && ua != 1;
+                boolean bandV = mode == TextureStyle.BANDS && axis != 1 && va != 1;
                 boolean l, r, dn, up;
                 if (frameless) {
                     l = r = dn = up = false;
@@ -160,6 +164,8 @@ public final class FaceMesher {
                     r = u == n - 1 ? !cont(edgeTest, c, axis, slice, ua, n, va, v, m, dir) : mask[u + 1 + n * v] != m;
                     dn = v == 0 ? !cont(edgeTest, c, axis, slice, va, -1, ua, u, m, dir) : mask[u + n * (v - 1)] != m;
                     up = v == n - 1 ? !cont(edgeTest, c, axis, slice, va, n, ua, u, m, dir) : mask[u + n * (v + 1)] != m;
+                    if (bandU) l = r = false;
+                    if (bandV) dn = up = false;
                 }
                 // cells on the block border need a remap even without a frame (texels 0 / 15 are frame texels)
                 boolean border = u == 0 || u == n - 1 || v == 0 || v == n - 1;
@@ -176,6 +182,9 @@ public final class FaceMesher {
                                 break;
                             }
                         }
+                    if (bandU) cu = 0;
+                    if (bandV) cv = 0;
+                    if (cu == 0 && cv == 0) cu = cv = 0;
                 }
                 if (!(l || r || dn || up || border || cu != 0)) continue;
                 int tu = l ? 0 : r ? n - 1 : cu < 0 ? 0 : cu > 0 ? n - 1 : Math.max(1, Math.min(n - 2, u));

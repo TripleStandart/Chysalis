@@ -156,7 +156,7 @@
   "chysalis.crusher.sound_2": "Geräusche: nie",
   "chysalis.crusher.sound.tip": "Wann der Bitbrecher Geräusche macht. 'Nur von Hand': was ein Spieler hineinlegt, ist zu hören; was aus Trichtern und anderer Automatik kommt, wird leise zerkleinert.",
   "chysalis.texture.mode.0": "Material-Standard",
-  "chysalis.texture.mode.1": "Rand um die Form",
+  "chysalis.texture.mode.1": "Rand um jede Fläche",
   "chysalis.texture.mode.2": "Rand pro Block",
   "chysalis.texture.mode.3": "Blockraster (Vanilla)",
   "chysalis.texture.mode.4": "kein Rand",
@@ -164,7 +164,7 @@
   "chysalis.stamp.kind_texture": "Stempel: Texturen",
   "chysalis.stamp.kind.tip": "Muster: gemeißelte Muster kopieren und eindrücken. Texturen: Rechtsklick gibt allen verbundenen Bits dieses Materials die Textureinstellung unten; Linksklick übernimmt die Einstellung der angeklickten Bits.",
   "chysalis.stamp.rims": "Rand: %s",
-  "chysalis.stamp.rims.tip": "Wie der Rand der Textur (Gold, Glas, Bretter ...) auf den gestempelten Bits gezeichnet wird: um die ganze Form, pro Block, im Blockraster wie Vanilla oder gar nicht. 'Material-Standard' folgt der Einstellung im Bitbeutel.",
+  "chysalis.stamp.rims.tip": "Wie der Rand der Textur (Gold, Glas, Bretter ...) auf den gestempelten Bits gezeichnet wird: um jede Fläche, nur entlang der Schichten (kein Rand an Ecken und Stufenenden), pro Block, im Blockraster wie Vanilla oder gar nicht. 'Material-Standard' folgt der Einstellung im Bitbeutel.",
   "chysalis.stamp.texture_turn": "Textur gedreht: %s°",
   "chysalis.stamp.texture_turn.tip": "Dreht die Textur der gestempelten Bits auf allen Seiten (die Bits bleiben, wo sie sind; der Schraubenschlüssel dreht und verschiebt Bits).",
   "chysalis.stamp.texture_reset": "Zurück zum Standard",
@@ -172,5 +172,6 @@
   "chysalis.msg.texture_same": "Diese Bits sehen schon so aus",
   "chysalis.msg.texture_picked": "Stempel: %s, %s° gedreht",
   "chysalis.bag.texture": "Textur: %s",
-  "chysalis.bag.texture.tip": "Wie die Textur des gewählten Materials auf gemeißelten Bits ohne gestempelte Einstellung gezeichnet wird (nur auf deinem Bildschirm): Rand um jede Form (wie Glas), pro Block, Blockraster (Vanilla) oder kein Rand."
+  "chysalis.bag.texture.tip": "Wie die Textur des gewählten Materials auf gemeißelten Bits ohne gestempelte Einstellung gezeichnet wird (nur auf deinem Bildschirm): Rand um jede Fläche (wie Glas), nur entlang der Schichten, pro Block, Blockraster (Vanilla) oder kein Rand.",
+  "chysalis.texture.mode.5": "Rand entlang der Schichten"
 }

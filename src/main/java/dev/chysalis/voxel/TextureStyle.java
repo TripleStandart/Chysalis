@@ -17,7 +17,12 @@ public final class TextureStyle {
     public static final int GRID = 3;
     /** No border at all: only the inside of the texture is used. */
     public static final int NONE = 4;
-    public static final int MODES = 5;
+    /**
+     * Like OUTLINE on top and bottom faces; side faces only get the border along their top and bottom edges
+     * (no vertical rims at corners and ends), so stacked layers read as bands.
+     */
+    public static final int BANDS = 5;
+    public static final int MODES = 6;
 
     public static int mode(int style) {
         return Math.min(style & 7, MODES - 1);
