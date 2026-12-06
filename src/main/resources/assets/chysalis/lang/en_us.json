@@ -447,7 +447,7 @@
   "chysalis.crusher.sound_2": "Sounds: never",
   "chysalis.crusher.sound.tip": "When the Bitcrusher makes noise. 'Only by hand': things a player puts in are heard, things from hoppers and other automation are crushed quietly.",
   "chysalis.texture.mode.0": "material default",
-  "chysalis.texture.mode.1": "rims around the shape",
+  "chysalis.texture.mode.1": "rims around each face",
   "chysalis.texture.mode.2": "rims per block",
   "chysalis.texture.mode.3": "block grid (vanilla)",
   "chysalis.texture.mode.4": "no rims",
@@ -455,7 +455,7 @@
   "chysalis.stamp.kind_texture": "Stamp: textures",
   "chysalis.stamp.kind.tip": "Patterns: copy and press carved patterns. Textures: right-click bits to give all connected bits of that material the texture setting below; left-click picks up the setting of clicked bits.",
   "chysalis.stamp.rims": "Rims: %s",
-  "chysalis.stamp.rims.tip": "How the texture's border (gold, glass, planks ...) is drawn on the stamped bits: around the whole shape, per block, on the block grid like vanilla, or not at all. 'Material default' follows the setting chosen in the Bit Bag.",
+  "chysalis.stamp.rims.tip": "How the texture's border (gold, glass, planks ...) is drawn on the stamped bits: around each face, along the layers only (no rims at corners and step ends), per block, on the block grid like vanilla, or not at all. 'Material default' follows the setting chosen in the Bit Bag.",
   "chysalis.stamp.texture_turn": "Texture turned: %s°",
   "chysalis.stamp.texture_turn.tip": "Turns the texture of the stamped bits on every side (the bits themselves stay where they are; the Wrench turns and moves bits).",
   "chysalis.stamp.texture_reset": "Back to default",
@@ -463,5 +463,6 @@
   "chysalis.msg.texture_same": "These bits already look like that",
   "chysalis.msg.texture_picked": "Stamp: %s, turned %s°",
   "chysalis.bag.texture": "Texture: %s",
-  "chysalis.bag.texture.tip": "How the selected material's texture is drawn on carved bits that have no stamped setting (only on your screen): rims around each shape (like glass), per block, the block grid (vanilla), or no rims."
+  "chysalis.bag.texture.tip": "How the selected material's texture is drawn on carved bits that have no stamped setting (only on your screen): rims around each face (like glass), rims along the layers only, per block, the block grid (vanilla), or no rims.",
+  "chysalis.texture.mode.5": "rims along the layers"
 }
