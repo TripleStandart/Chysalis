@@ -250,7 +250,7 @@ public final class ChiselRules {
     /** Voxel mask (1 = solid) of a block's visible (outline) shape, rounded to the voxel grid. */
     public static byte[] shapeMask(BlockGetter level, BlockPos pos, BlockState state) {
         var bits = ChysalisApi.blockBits(state);
-        if (bits != null) return bits.mask(state).clone();
+        if (bits != null) return bits.mask(level, pos, state).clone();
         byte[] v = new byte[Voxels.SIZE];
         for (AABB box : state.getShape(level, pos).toAabbs()) {
             int x0 = r(box.minX), x1 = r(box.maxX), y0 = r(box.minY), y1 = r(box.maxY), z0 = r(box.minZ), z1 = r(box.maxZ);
@@ -271,7 +271,7 @@ public final class ChiselRules {
         if (bits != null) {
             VoxelGrid<BlockState> g = VoxelGrid.empty();
             int mi = g.materialIndex(bits.material(state));
-            byte[] mask = bits.mask(state);
+            byte[] mask = bits.mask(level, pos, state);
             for (int i = 0; i < Voxels.SIZE; i++) if (mask[i] != 0) g.set(i, mi);
             return g;
         }

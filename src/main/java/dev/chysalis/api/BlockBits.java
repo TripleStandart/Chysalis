@@ -16,4 +16,14 @@ public interface BlockBits {
 
     /** 4096 voxels, 1 = solid, index {@code x + 16 * (y + 16 * z)}. */
     byte[] mask(BlockState state);
+
+    /**
+     * The mask of the block at a position, for shapes that depend on the neighbours (e.g. Ripen's rounded leaves).
+     * Defaults to {@link #mask(BlockState)}. Called on the server thread with a live level.
+     *
+     * @since 0.7.1
+     */
+    default byte[] mask(net.minecraft.world.level.BlockGetter level, net.minecraft.core.BlockPos pos, BlockState state) {
+        return mask(state);
+    }
 }
