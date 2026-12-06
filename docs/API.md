@@ -80,7 +80,7 @@ ChysalisApi.registerBlockBits(myBlock, new BlockBits() {
 });
 ```
 
-Shapes that depend on the neighbours (since 0.7.1): override `mask(BlockGetter level, BlockPos pos, BlockState s)`.
+Shapes that depend on the neighbours (since 0.7.2): override `mask(BlockGetter level, BlockPos pos, BlockState s)`.
 Chysalis calls it for the block being worked on (server thread); `mask(state)` stays the fallback (no position).
 
 ### Add-on blocks made of bits (since 0.3.5)
