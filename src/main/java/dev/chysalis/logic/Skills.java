@@ -292,12 +292,55 @@ public final class Skills {
         Path f = file();
         try {
             if (!Files.exists(f)) Files.writeString(f, defaultText(), StandardCharsets.UTF_8);
-            parse(JsonParser.parseString(Files.readString(f, StandardCharsets.UTF_8)).getAsJsonObject());
+            JsonObject root = JsonParser.parseString(Files.readString(f, StandardCharsets.UTF_8)).getAsJsonObject();
+            if (upgrade(root)) {
+                Files.writeString(f, GSON.toJson(root), StandardCharsets.UTF_8);
+                Chysalis.LOG.info("Chysalis: added new tool modes to {}", f);
+            }
+            parse(root);
         } catch (IOException | RuntimeException e) {
             Chysalis.LOG.warn("Chysalis: could not read {} ({}), every tool is open", f, e.toString());
             rules = new HashMap<>();
         }
         SENT.clear();
+    }
+
+    /** File format version; files without it are from 0.4 - 0.7.1. */
+    static final int VERSION = 2;
+    /** Modes added after a version, per tool: older files get them added wherever the tool's other modes are listed. */
+    private static final Map<Integer, Map<String, List<String>>> ADDED = Map.of(
+            2, Map.of("stamp", List.of("texture")));
+
+    /**
+     * Files written before a mode existed list a tool's modes without it, which would lock the new mode for
+     * everyone. Adds such modes to every "modes" list of that tool (the base and each tier). True if changed.
+     */
+    static boolean upgrade(JsonObject root) {
+        int from = root.has("version") ? root.get("version").getAsInt() : 1;
+        if (from >= VERSION) return false;
+        JsonObject tools = root.has("tools") ? root.getAsJsonObject("tools") : new JsonObject();
+        for (int v = from + 1; v <= VERSION; v++) {
+            for (var e : ADDED.getOrDefault(v, Map.of()).entrySet()) {
+                if (!tools.has(e.getKey())) continue;
+                JsonObject t = tools.getAsJsonObject(e.getKey());
+                addModes(t, e.getValue());
+                if (t.has("stages")) for (JsonElement tier : t.getAsJsonArray("stages")) {
+                    if (tier.isJsonObject()) addModes(tier.getAsJsonObject(), e.getValue());
+                }
+            }
+        }
+        root.addProperty("version", VERSION);
+        return true;
+    }
+
+    private static void addModes(JsonObject o, List<String> modes) {
+        if (!o.has("modes") || !o.get("modes").isJsonArray()) return;
+        JsonArray a = o.getAsJsonArray("modes");
+        for (String m : modes) {
+            boolean has = false;
+            for (JsonElement x : a) has |= x.getAsString().equalsIgnoreCase(m) || x.getAsString().equals("*");
+            if (!has) a.add(m);
+        }
     }
 
     static void parse(JsonObject root) {
@@ -336,6 +379,7 @@ public final class Skills {
                 + "Missing lists mean everything. Shaper shapes: shape ids (slope, curve_concave, cove_corner_in ...) or whole groups "
                 + "(group:basic, group:slopes, group:sloped_walls, group:corners, group:roofs, group:curves, group:round, group:stairs, "
                 + "group:walls); \"full\" is the restore entry. Reload with /chysalis skills reload.");
+        root.addProperty("version", VERSION);
         root.addProperty("check_every_ticks", 40);
         JsonObject tools = new JsonObject();
         for (Tool t : Tool.values()) {

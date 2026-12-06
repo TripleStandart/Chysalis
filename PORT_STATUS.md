@@ -1,4 +1,4 @@
-# Chysalis port status (v0.7.1)
+# Chysalis port status (v0.7.3)
 
 Written 2026-11-14 against Minecraft 26.3, Fabric Loader 0.20.1, Fabric API 0.163.0+26.3, Loom 1.17, Gradle 9.6.0, Java 25.
 Spec: `FEATURE_SPEC.md` (the complete description of the Luanti mod).
@@ -20,6 +20,10 @@ Spec: `FEATURE_SPEC.md` (the complete description of the Luanti mod).
 5. `AttachmentRegistry.create(id, builder -> builder.persistent(codec).initializer(...))`, `ServerLevel#getAttached/setAttached` - `BeamRegistry`
 6. `PayloadTypeRegistry.clientboundPlay()`
 7. `BlockAndTintGetter#getBrightness(LightLayer, BlockPos)` (beam light) - `ClientBeams.light`
+
+## 0.7.3: texture stamp locked by old skills files
+
+- User: the texture stamp answered "You can't use texture with the Stamp yet". `config/chysalis-skills.json` files written by 0.4 - 0.7.2 list the stamp's modes without `texture`, so the new mode counted as locked. The file now has a `version` (2); `Skills.upgrade` adds modes introduced after the file's version (`ADDED`: v2 stamp `texture`) to every `modes` list of that tool (base and tiers) and rewrites the file once.
 
 ## 0.7.1: rims along the layers
 
